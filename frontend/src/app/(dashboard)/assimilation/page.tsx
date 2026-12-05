@@ -177,7 +177,7 @@ export default function AssimilationKanbanPage() {
                           </div>
                           <div>
                             <Link
-                              href={`/members/${member.id}`}
+                              href={`/members/detail?id=${member.id}`}
                               className="font-semibold text-xs text-gray-900 dark:text-white hover:text-brand-600 block transition-colors"
                             >
                               {member.first_name} {member.last_name}

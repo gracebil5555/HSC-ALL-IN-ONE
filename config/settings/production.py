@@ -18,8 +18,8 @@ if '.onrender.com' not in ALLOWED_HOSTS and '*' not in ALLOWED_HOSTS:
 MIDDLEWARE.insert(2, 'whitenoise.middleware.WhiteNoiseMiddleware')
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
-# CORS configuration for production (Allows Vercel, Render & Localhost)
-CORS_ALLOW_ALL_ORIGINS = True
+# CORS configuration for production (Strict whitelist by default; override via env if needed)
+CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', 'False').lower() == 'true'
 CORS_ALLOW_CREDENTIALS = True
 
 CORS_ALLOWED_ORIGINS = [

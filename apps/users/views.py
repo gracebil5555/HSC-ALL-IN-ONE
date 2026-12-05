@@ -41,11 +41,13 @@ class UserViewSet(RoleFilterMixin, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        from django.db.models import Q
+
         user = self.request.user
         qs = self.queryset
         eff_role = _effective_role(user)
 
-        # 1. SUPER_SUPER_ADMIN — réseau complet avec filtres optionnels
+        # 1. SUPER_SUPER_ADMIN — seul à voir tous les admins et comptes du réseau mondial
         if eff_role == "SUPER_SUPER_ADMIN":
             campus_id = self.request.query_params.get("campus_id")
             if campus_id and campus_id != "all":
@@ -55,16 +57,20 @@ class UserViewSet(RoleFilterMixin, viewsets.ModelViewSet):
                 qs = qs.filter(role=role)
             return qs
 
-        # 2. SUPER_ADMIN / ADMIN_DEPT — isolation stricte sur leur campus
+        # 2. SUPER_ADMIN (Pasteur de campus) — uniquement les comptes de son campus (hors SUPER_SUPER_ADMIN)
         campus_id = _effective_campus_id(user)
-        if eff_role in ("SUPER_ADMIN", "ADMIN_DEPT") and campus_id:
-            qs = qs.filter(campus_id=campus_id)
+        if eff_role == "SUPER_ADMIN" and campus_id:
+            qs = qs.filter(campus_id=campus_id).exclude(role="SUPER_SUPER_ADMIN")
             role = self.request.query_params.get("role")
             if role and role != "ALL":
                 qs = qs.filter(role=role)
             return qs
 
-        # 3. Autres rôles — profil propre uniquement
+        # 3. ADMIN_DEPT (Gestionnaire) — jamais la liste des autres admins : uniquement soi-même et son adjoint
+        if eff_role == "ADMIN_DEPT":
+            return qs.filter(Q(pk=user.pk) | Q(deputy_of=user))
+
+        # 4. Autres rôles — profil propre uniquement
         return self.queryset.filter(pk=user.pk)
 
     def get_permissions(self):
@@ -136,7 +142,7 @@ class UserViewSet(RoleFilterMixin, viewsets.ModelViewSet):
     # Actions personnalisées
     # ------------------------------------------------------------------
 
-    @action(detail=False, methods=["get", "patch"], url_path="me")
+    @action(detail=False, methods=["get", "patch", "put", "post"], url_path="me")
     def me(self, request):
         """
         Retourne ou met à jour le profil personnel de l'utilisateur connecté
@@ -232,9 +238,17 @@ class UserViewSet(RoleFilterMixin, viewsets.ModelViewSet):
             user_qs = self.queryset
             if campus_param and campus_param != "all":
                 user_qs = user_qs.filter(campus_id=campus_param)
-        else:
+        elif eff_role == "SUPER_ADMIN":
             campus_id = _effective_campus_id(user)
-            user_qs = self.queryset.filter(campus_id=campus_id) if campus_id else self.queryset.none()
+            user_qs = (
+                self.queryset.filter(campus_id=campus_id).exclude(role="SUPER_SUPER_ADMIN")
+                if campus_id
+                else self.queryset.none()
+            )
+        elif eff_role == "ADMIN_DEPT":
+            user_qs = self.queryset.filter(Q(pk=user.pk) | Q(deputy_of=user))
+        else:
+            user_qs = self.queryset.filter(pk=user.pk)
 
         if status_param and status_param != "ALL":
             if status_param in ("ACTIF", "ACTIVE", "TRUE"):
@@ -552,15 +566,19 @@ class RoleAssignmentViewSet(viewsets.ModelViewSet):
         user = self.request.user
         qs = super().get_queryset()
         eff_role = _effective_role(user)
+        from django.db.models import Q
+
         if eff_role == "SUPER_SUPER_ADMIN":
             campus_id = self.request.query_params.get("campus_id")
             if campus_id and campus_id != "all":
                 qs = qs.filter(campus_id=campus_id)
-        elif eff_role in ("SUPER_ADMIN", "ADMIN_DEPT"):
+        elif eff_role == "SUPER_ADMIN":
             campus_id = _effective_campus_id(user)
             if not campus_id:
                 return qs.none()
-            qs = qs.filter(campus_id=campus_id)
+            qs = qs.filter(campus_id=campus_id).exclude(role="SUPER_SUPER_ADMIN")
+        elif eff_role == "ADMIN_DEPT":
+            qs = qs.filter(Q(user=user) | Q(deputy_of=user))
         else:
             qs = qs.filter(user=user)
 

@@ -1,7 +1,6 @@
 import { apiClient } from "@/lib/apiClient";
 import { extractPaginatedResults } from "@/lib/utils";
 import { CurrentUser, CreateUserPayload, AssignDeputyPayload } from "@/types/auth.types";
-import { MOCK_USERS_LIST } from "@/mocks/campuses.mock";
 
 export const usersService = {
   async getUsers(campusId?: string, role?: string): Promise<CurrentUser[]> {
@@ -16,15 +15,8 @@ export const usersService = {
       const response = await apiClient.get<CurrentUser[] | { results: CurrentUser[] }>("/users/", { params });
       return extractPaginatedResults(response.data);
     } catch (error) {
-      console.warn("Utilisation des utilisateurs de secours (fallback mock):", error);
-      let list = [...MOCK_USERS_LIST];
-      if (campusId && campusId !== "all") {
-        list = list.filter((u) => u.campus_id === campusId);
-      }
-      if (role && role !== "ALL") {
-        list = list.filter((u) => u.role === role);
-      }
-      return list;
+      console.error("Erreur lors de la récupération des utilisateurs:", error);
+      return [];
     }
   },
 
@@ -49,12 +41,8 @@ export const usersService = {
       const response = await apiClient.get<CurrentUser[] | { results: CurrentUser[] }>("/users/contacts/", { params });
       return extractPaginatedResults(response.data);
     } catch (error) {
-      console.warn("Utilisation des contacts de secours (fallback mock):", error);
-      let list = [...MOCK_USERS_LIST];
-      if (campusId && campusId !== "all") {
-        list = list.filter((u) => u.campus_id === campusId);
-      }
-      return list;
+      console.error("Erreur lors de la récupération des contacts:", error);
+      return [];
     }
   },
 

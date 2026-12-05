@@ -1,0 +1,27 @@
+{
+  "id": "/member-app",
+  "name": "HSC Membre · Église",
+  "short_name": "HSC Membre",
+  "description": "Application mobile des membres Hauts Standards pour Christ — Programmes, carte fidèle, parcours d'assimilation et Réseau d'Affaires.",
+  "start_url": "/member-app",
+  "scope": "/member-app",
+  "display": "standalone",
+  "background_color": "#172554",
+  "theme_color": "#172554",
+  "orientation": "portrait-primary",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/logo-hsc.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo-hsc.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

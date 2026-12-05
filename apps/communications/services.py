@@ -1,5 +1,4 @@
 from collections import defaultdict
-from django.db.models import Q
 from django.utils import timezone
 
 from apps.members.models import Member
@@ -20,6 +19,14 @@ def _resolve_channels_for_member(requested_channel: str, member: Member | None) 
     if member and member.unsubscribed_at is not None:
         return []
     req = (requested_channel or "SMS").upper()
+    if req == "ALL":
+        channels = []
+        if not member or member.whatsapp_opt_in:
+            channels.append("WHATSAPP")
+        if not member or member.sms_opt_in:
+            channels.append("SMS")
+        channels.append("EMAIL")
+        return channels
     if req == "BOTH":
         channels = []
         if not member or member.whatsapp_opt_in:
@@ -27,6 +34,8 @@ def _resolve_channels_for_member(requested_channel: str, member: Member | None) 
         if not member or member.sms_opt_in:
             channels.append("SMS")
         return channels
+    if req == "EMAIL":
+        return ["EMAIL"]
     if req == "WHATSAPP":
         if member and not member.whatsapp_opt_in:
             return []
@@ -40,10 +49,12 @@ def dispatch_single_message(
     *,
     campus,
     recipient_name: str,
-    recipient_phone: str,
+    recipient_phone: str = "",
+    recipient_email: str = "",
     channel: str,
     body_template: str,
     context: dict,
+    subject: str = "",
     campaign: CommunicationCampaign | None = None,
     template: MessageTemplate | None = None,
     recipient_member: Member | None = None,
@@ -51,7 +62,8 @@ def dispatch_single_message(
 ) -> MessageLog:
     rendered = render_template_body(body_template, context)
     adapter = get_provider_adapter(channel)
-    result = adapter.send(recipient_phone, rendered)
+    target = recipient_email if channel == "EMAIL" else recipient_phone
+    result = adapter.send(target, rendered, subject=subject)
     return MessageLog.objects.create(
         campus=campus,
         campaign=campaign,
@@ -60,6 +72,7 @@ def dispatch_single_message(
         recipient_user=recipient_user,
         recipient_name=recipient_name,
         recipient_phone=recipient_phone or "",
+        recipient_email=recipient_email or "",
         channel=channel,
         status=result.status,
         rendered_content=rendered,
@@ -70,10 +83,10 @@ def dispatch_single_message(
 
 def trigger_welcome_message_for_member(member: Member, created_by=None) -> list[MessageLog]:
     """
-    Déclenche automatiquement le message de bienvenue (SMS ou WhatsApp selon consentement et scénario actif)
+    Déclenche automatiquement le message de bienvenue (SMS, WhatsApp ou Email selon consentement et scénario actif)
     lors de l'enregistrement d'un nouveau venu.
     """
-    if not member or not member.phone or member.unsubscribed_at is not None:
+    if not member or (not member.phone and not member.email) or member.unsubscribed_at is not None:
         return []
     if member.status != "NOUVEAU":
         return []
@@ -122,7 +135,6 @@ def trigger_welcome_message_for_member(member: Member, created_by=None) -> list[
     if not channels:
         return []
 
-    # Pour l'accueil automatique, si BOTH est configuré, privilégier WhatsApp si opt-in sinon SMS (1 message)
     if template.channel == "BOTH" and len(channels) > 1:
         channels = [channels[0]]
 
@@ -135,14 +147,20 @@ def trigger_welcome_message_for_member(member: Member, created_by=None) -> list[
     }
     logs = []
     for ch in channels:
+        if ch == "EMAIL" and not member.email:
+            continue
+        if ch in ("SMS", "WHATSAPP") and not member.phone:
+            continue
         logs.append(
             dispatch_single_message(
                 campus=member.campus,
                 recipient_name=context["full_name"],
-                recipient_phone=member.phone,
+                recipient_phone=member.phone or "",
+                recipient_email=member.email or "",
                 channel=ch,
                 body_template=template.body,
                 context=context,
+                subject=f"Bienvenue à {context['campus_name']}",
                 template=template,
                 recipient_member=member,
             )
@@ -153,7 +171,7 @@ def trigger_welcome_message_for_member(member: Member, created_by=None) -> list[
 def execute_campaign(campaign: CommunicationCampaign) -> CommunicationCampaign:
     """
     Résout la cible strictement dans le campus de la campagne, respecte les consentements
-    (opt-in / désinscription) et journalise chaque envoi dans MessageLog.
+    (opt-in / désinscription) et journalise chaque envoi (SMS, WhatsApp, Email) dans MessageLog.
     """
     body_template = campaign.custom_body or (campaign.template.body if campaign.template else "")
     if not body_template:
@@ -161,8 +179,8 @@ def execute_campaign(campaign: CommunicationCampaign) -> CommunicationCampaign:
         campaign.save(update_fields=["status"])
         return campaign
 
-    targets = []  # list of tuples: (kind, obj, name, phone, ecclesial_function)
-    seen_phones = set()
+    targets = []  # (kind, obj, name, phone, email, ecclesial_function)
+    seen_keys = set()
 
     if campaign.audience_type == "LEADERS_AND_DEPUTIES":
         roles = ["SUPER_ADMIN", "ADMIN_DEPT"]
@@ -175,9 +193,11 @@ def execute_campaign(campaign: CommunicationCampaign) -> CommunicationCampaign:
         )
         for u in users_qs:
             phone = (u.phone or "").strip()
-            if phone and phone not in seen_phones:
-                seen_phones.add(phone)
-                targets.append(("user", u, u.get_full_name() or u.username, phone, u.ecclesial_function))
+            email = (u.email or "").strip()
+            dedup_key = (phone, email.lower())
+            if (phone or email) and dedup_key not in seen_keys:
+                seen_keys.add(dedup_key)
+                targets.append(("user", u, u.get_full_name() or u.username, phone, email, u.ecclesial_function))
     else:
         members_qs = Member.objects.filter(campus=campaign.campus)
         if campaign.audience_type == "NEW_MEMBERS":
@@ -193,15 +213,17 @@ def execute_campaign(campaign: CommunicationCampaign) -> CommunicationCampaign:
 
         for m in members_qs:
             phone = (m.phone or "").strip()
-            if phone and phone not in seen_phones:
-                seen_phones.add(phone)
-                targets.append(("member", m, f"{m.first_name} {m.last_name}".strip(), phone, m.ecclesial_function))
+            email = (m.email or "").strip()
+            dedup_key = (phone, email.lower())
+            if (phone or email) and dedup_key not in seen_keys:
+                seen_keys.add(dedup_key)
+                targets.append(("member", m, f"{m.first_name} {m.last_name}".strip(), phone, email, m.ecclesial_function))
 
     sent_count = 0
     failed_count = 0
     total_dispatches = 0
 
-    for kind, obj, name, phone, func in targets:
+    for kind, obj, name, phone, email, func in targets:
         member_obj = obj if kind == "member" else None
         user_obj = obj if kind == "user" else None
         channels = _resolve_channels_for_member(campaign.channel, member_obj)
@@ -216,14 +238,20 @@ def execute_campaign(campaign: CommunicationCampaign) -> CommunicationCampaign:
             "ecclesial_function": func,
         }
         for ch in channels:
+            if ch == "EMAIL" and not email:
+                continue
+            if ch in ("SMS", "WHATSAPP") and not phone:
+                continue
             total_dispatches += 1
             log = dispatch_single_message(
                 campus=campaign.campus,
                 recipient_name=name,
                 recipient_phone=phone,
+                recipient_email=email,
                 channel=ch,
                 body_template=body_template,
                 context=context,
+                subject=campaign.title,
                 campaign=campaign,
                 template=campaign.template,
                 recipient_member=member_obj,

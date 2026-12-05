@@ -192,7 +192,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({
                   {isLocked && (
                     <p className="mt-1.5 text-[9px] font-medium text-warning-600 dark:text-warning-400 flex items-center gap-1">
                       <Lock className="w-3 h-3 shrink-0" />
-                      Réservé au Super-Super Admin (Apôtre Roland G. Elenga)
+                      Réservé à la Supervision Mondiale
                     </p>
                   )}
                 </div>

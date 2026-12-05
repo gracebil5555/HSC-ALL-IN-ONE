@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Asset, AssetMovement, ConsumableItem, StockMovement
+from .models import Asset, AssetMovement, ConsumableItem, StockMovement, MonthlyInventory, MonthlyInventoryLine
 
 
 class AssetMovementSerializer(serializers.ModelSerializer):
@@ -91,3 +91,34 @@ class StockMovementSerializer(serializers.ModelSerializer):
         model = StockMovement
         fields = '__all__'
         read_only_fields = ['campus', 'performed_by']
+
+
+class MonthlyInventoryLineSerializer(serializers.ModelSerializer):
+    consumable_name = serializers.CharField(source='consumable_item.name', read_only=True)
+    unit_measure = serializers.CharField(source='consumable_item.unit_measure', read_only=True)
+
+    class Meta:
+        model = MonthlyInventoryLine
+        fields = [
+            'id', 'consumable_item', 'consumable_name', 'unit_measure',
+            'theoretical_quantity', 'counted_quantity', 'discrepancy', 'notes',
+        ]
+        read_only_fields = ['theoretical_quantity', 'discrepancy']
+
+
+class MonthlyInventorySerializer(serializers.ModelSerializer):
+    campus_name = serializers.CharField(source='campus.name', read_only=True)
+    conducted_by_name = serializers.CharField(source='conducted_by.get_full_name', read_only=True)
+    validated_by_name = serializers.CharField(source='validated_by.get_full_name', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    lines = MonthlyInventoryLineSerializer(many=True, read_only=True)
+    total_discrepancies = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MonthlyInventory
+        fields = '__all__'
+        read_only_fields = ['conducted_by', 'validated_by', 'validated_at', 'status']
+        extra_kwargs = {'campus': {'required': False}}
+
+    def get_total_discrepancies(self, obj):
+        return sum(1 for line in obj.lines.all() if line.counted_quantity is not None and line.discrepancy != 0)

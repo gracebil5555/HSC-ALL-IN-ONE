@@ -46,11 +46,11 @@ import { CatalogConfigModal } from "@/components/users/CatalogConfigModal";
 import { CurrentUser, UserRole, EcclesialFunction, GRANULAR_PERMISSIONS, OPERATIONAL_PROFILES, OperationalProfile } from "@/types/auth.types";
 
 const ROLE_OPTIONS: { value: UserRole; label: string; desc: string }[] = [
-  { value: "SUPER_SUPER_ADMIN", label: "Super Super Admin", desc: "Supervision globale de tout le réseau HSC" },
-  { value: "SUPER_ADMIN", label: "Super Admin", desc: "Dirigeant d'une Église mère ou d'une extension" },
-  { value: "ADMIN_DEPT", label: "Admin Département", desc: "Responsable titulaire d'une structure interne" },
-  { value: "ADJOINT", label: "Adjoint (Délégué)", desc: "Adjoint recevant des permissions spécifiques" },
-  { value: "MEMBRE", label: "Membre / Ouvrier", desc: "Fidèle membre actif de l'église" },
+  { value: "SUPER_SUPER_ADMIN", label: "Supervision Mondiale", desc: "Supervision globale de tout le réseau HSC" },
+  { value: "SUPER_ADMIN", label: "Direction d'Église", desc: "Dirigeant d'une Église mère ou d'une extension" },
+  { value: "ADMIN_DEPT", label: "Responsable", desc: "Responsable titulaire d'une structure interne" },
+  { value: "ADJOINT", label: "Délégué", desc: "Délégué recevant des permissions spécifiques" },
+  { value: "MEMBRE", label: "Membre", desc: "Fidèle membre actif de l'église" },
 ];
 
 export default function UsersManagementPage() {
@@ -194,13 +194,13 @@ export default function UsersManagementPage() {
   const getRoleBadge = (role: UserRole) => {
     switch (role) {
       case "SUPER_SUPER_ADMIN":
-        return <Badge color="primary"><Crown className="w-3 h-3 mr-1" /> Super Super Admin</Badge>;
+        return <Badge color="primary"><Crown className="w-3 h-3 mr-1" /> Supervision Mondiale</Badge>;
       case "SUPER_ADMIN":
-        return <Badge color="info"><Shield className="w-3 h-3 mr-1" /> Super Admin</Badge>;
+        return <Badge color="info"><Shield className="w-3 h-3 mr-1" /> Direction d&apos;Église</Badge>;
       case "ADMIN_DEPT":
-        return <Badge color="warning"><Layers className="w-3 h-3 mr-1" /> Admin Dept</Badge>;
+        return <Badge color="warning"><Layers className="w-3 h-3 mr-1" /> Responsable</Badge>;
       case "ADJOINT":
-        return <Badge color="success"><UserCheck className="w-3 h-3 mr-1" /> Adjoint</Badge>;
+        return <Badge color="success"><UserCheck className="w-3 h-3 mr-1" /> Délégué</Badge>;
       default:
         return <Badge color="light">Membre</Badge>;
     }
@@ -214,8 +214,8 @@ export default function UsersManagementPage() {
     );
   };
 
-  // Contrôle d'accès strict MVC / RBAC (Architecture HSC : SSA, SA et Admin Dept pour la gestion de son adjoint)
-  if (!isLoading && !isSuperSuperAdmin && !isSuperAdmin && !isAdminDept) {
+  // Contrôle d'accès strict MVC / RBAC : uniquement Super-Super Admin (réseau) et Super Admin (son campus)
+  if (!isLoading && !isSuperSuperAdmin && !isSuperAdmin) {
     return (
       <div className="p-8 max-w-2xl mx-auto text-center space-y-4 py-16">
         <div className="w-16 h-16 rounded-2xl bg-warning-50 dark:bg-warning-500/10 text-warning-600 flex items-center justify-center mx-auto">
@@ -225,7 +225,7 @@ export default function UsersManagementPage() {
           Accès Réservé à la Gouvernance Pastorale
         </h2>
         <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-          Selon le Dossier d'Architecture Système HSC (Section 1 - Matrice des Rôles & Gouvernance Multi-Sites), la création, la nomination et l'affectation des comptes sont strictement réservées au <strong>Super-Super Admin (Apôtre Visionnaire Roland G. Elenga)</strong> et aux <strong>Super Admins (Pasteurs Principaux d'églises)</strong>.
+          La création, la nomination et l'affectation des comptes sont strictement réservées à la <strong>Supervision Mondiale</strong> et aux <strong>Directions d'Églises</strong>.
         </p>
         <div className="pt-2">
           <Button variant="default" onClick={() => (window.location.href = "/dashboard")}>
@@ -299,11 +299,11 @@ export default function UsersManagementPage() {
 
         <Card className="p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Super Admins</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Directions d&apos;Églises</p>
             <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
               {safeUsers.filter((u) => u.role === "SUPER_ADMIN" || u.role === "SUPER_SUPER_ADMIN").length}
             </h3>
-            <p className="text-[11px] text-gray-400 mt-0.5">Directions d'Églises</p>
+            <p className="text-[11px] text-gray-400 mt-0.5">Supervision &amp; Campus</p>
           </div>
           <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 flex items-center justify-center">
             <Shield className="w-6 h-6" />
@@ -312,7 +312,7 @@ export default function UsersManagementPage() {
 
         <Card className="p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Adjoints Titularisés</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Délégués</p>
             <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
               {safeUsers.filter((u) => u.is_deputy || u.role === "ADJOINT").length}
             </h3>
@@ -325,7 +325,7 @@ export default function UsersManagementPage() {
 
         <Card className="p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Admins Départements</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">Responsables</p>
             <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
               {safeUsers.filter((u) => u.role === "ADMIN_DEPT").length}
             </h3>
@@ -362,7 +362,7 @@ export default function UsersManagementPage() {
               className="h-9 px-3 text-xs rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300"
             >
               <option value="ALL">Tous les Rôles Techniques</option>
-              {ROLE_OPTIONS.map((r) => (
+              {ROLE_OPTIONS.filter((r) => isSuperSuperAdmin || r.value !== "SUPER_SUPER_ADMIN").map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label}
                 </option>

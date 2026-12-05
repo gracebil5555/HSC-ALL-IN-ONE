@@ -188,3 +188,79 @@ class StockMovement(TenantBoundModel):
 
     def __str__(self):
         return f"{self.get_movement_type_display()} - {self.item.name} ({self.quantity})"
+
+
+class MonthlyInventory(TenantBoundModel):
+    """
+    Clôture d'Inventaire Mensuel (Dossier d'Architecture HSC — Section 7 & 8) :
+    Comptage physique des consommables, calcul des écarts et validation pastorale.
+    """
+    STATUS_CHOICES = [
+        ('IN_PROGRESS', 'En cours'),
+        ('SUBMITTED', 'Soumis pour validation'),
+        ('VALIDATED_PASTOR', 'Validé par le Pasteur'),
+    ]
+
+    month_year = models.CharField(max_length=7, help_text="Format YYYY-MM (ex: 2026-12)")
+    conducted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='conducted_inventories',
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='validated_inventories',
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='IN_PROGRESS')
+    notes = models.TextField(blank=True)
+    validated_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('campus', 'month_year')
+        ordering = ['-month_year', '-created_at']
+        verbose_name = "Inventaire Mensuel"
+        verbose_name_plural = "Inventaires Mensuels"
+
+    def __str__(self):
+        return f"Inventaire {self.month_year} - {self.campus.name} ({self.get_status_display()})"
+
+
+class MonthlyInventoryLine(models.Model):
+    """
+    Ligne de rapprochement stock théorique vs stock physique compté lors d'un inventaire mensuel.
+    """
+    inventory = models.ForeignKey(
+        MonthlyInventory,
+        on_delete=models.CASCADE,
+        related_name='lines',
+    )
+    consumable_item = models.ForeignKey(
+        ConsumableItem,
+        on_delete=models.CASCADE,
+        related_name='inventory_lines',
+    )
+    theoretical_quantity = models.IntegerField(default=0)
+    counted_quantity = models.IntegerField(null=True, blank=True)
+    discrepancy = models.IntegerField(default=0)
+    notes = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        unique_together = ('inventory', 'consumable_item')
+        ordering = ['consumable_item__name']
+
+    def save(self, *args, **kwargs):
+        if self.counted_quantity is not None:
+            self.discrepancy = int(self.counted_quantity) - int(self.theoretical_quantity)
+        else:
+            self.discrepancy = 0
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.consumable_item.name} : théo={self.theoretical_quantity} / réel={self.counted_quantity}"

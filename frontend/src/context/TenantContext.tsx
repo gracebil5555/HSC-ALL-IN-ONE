@@ -1,10 +1,22 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { Campus } from "@/types/campus.types";
 import { CurrentUser } from "@/types/auth.types";
 import { campusesService } from "@/services/campuses.service";
 import { authService } from "@/services/auth.service";
+
+export type InterventionTarget =
+  | "CAMPUS_ADMIN"
+  | "FINANCES"
+  | "PATRIMOINE"
+  | "MEMBERS_ACCUEIL"
+  | "CELLCO";
+
+export interface InterventionMode {
+  target: InterventionTarget;
+  label: string;
+}
 
 interface TenantContextType {
   campuses: Campus[];
@@ -14,68 +26,149 @@ interface TenantContextType {
   currentUser: CurrentUser | null;
   setCurrentUser: (user: CurrentUser | null) => void;
   isGlobalScope: boolean;
+  isAuthLoading: boolean;
+  interventionMode: InterventionMode | null;
+  enterIntervention: (target: InterventionTarget, label: string, campusId?: string) => void;
+  exitIntervention: () => void;
+  initializeSession: () => Promise<CurrentUser | null>;
+  clearSession: () => void;
 }
 
 const TenantContext = createContext<TenantContextType | undefined>(undefined);
+
+function getEffectiveRole(user: CurrentUser | null): string | null {
+  if (!user) return null;
+  return (
+    user.effective_role ||
+    (user.is_deputy && user.deputy_of_role ? user.deputy_of_role : user.role)
+  );
+}
 
 export function TenantProvider({ children }: { children: React.ReactNode }) {
   const [campuses, setCampuses] = useState<Campus[]>([]);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [currentCampusId, setCurrentCampusIdState] = useState<string>("all");
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
+  const [interventionMode, setInterventionMode] = useState<InterventionMode | null>(null);
 
-  useEffect(() => {
-    async function loadInitialData() {
-      // 1. Load campuses
-      const data = await campusesService.getCampuses();
-      setCampuses(data);
-
-      // 2. Load user if token exists
-      if (typeof window !== "undefined") {
-        const token = localStorage.getItem("accessToken");
-        if (token) {
-          try {
-            const user = await authService.getCurrentUser();
-            setCurrentUser(user);
-          } catch (e) {
-            console.error("Token invalide ou expiré");
-            localStorage.removeItem("accessToken");
-          }
-        }
-      }
+  const syncScopeForUser = useCallback((user: CurrentUser | null, campusList: Campus[]) => {
+    if (!user) {
+      setCurrentCampusIdState("all");
+      return;
     }
-    loadInitialData();
+    const effRole = getEffectiveRole(user);
+
+    if (effRole === "SUPER_SUPER_ADMIN") {
+      const saved =
+        typeof window !== "undefined" ? localStorage.getItem("hsc-active-campus") : null;
+      const isValidSaved =
+        saved === "all" ||
+        (saved !== null && campusList.some((c) => String(c.id) === String(saved)));
+      const nextId = isValidSaved && saved ? saved : "all";
+      setCurrentCampusIdState(nextId);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("hsc-active-campus", nextId);
+      }
+    } else if (user.campus_id) {
+      const lockedId = String(user.campus_id);
+      setCurrentCampusIdState(lockedId);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("hsc-active-campus", lockedId);
+      }
+    } else {
+      setCurrentCampusIdState("all");
+    }
+  }, []);
+
+  const initializeSession = useCallback(async (): Promise<CurrentUser | null> => {
+    setIsAuthLoading(true);
+    try {
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+      if (!token) {
+        setCurrentUser(null);
+        setCampuses([]);
+        setCurrentCampusIdState("all");
+        setInterventionMode(null);
+        return null;
+      }
+
+      const user = await authService.getCurrentUser();
+      const campusList = await campusesService.getCampuses();
+      setCurrentUser(user);
+      setCampuses(campusList);
+      setInterventionMode(null);
+      syncScopeForUser(user, campusList);
+      return user;
+    } catch (e) {
+      console.error("Session invalide ou expirée:", e);
+      authService.logout();
+      setCurrentUser(null);
+      setCampuses([]);
+      setCurrentCampusIdState("all");
+      setInterventionMode(null);
+      return null;
+    } finally {
+      setIsAuthLoading(false);
+    }
+  }, [syncScopeForUser]);
+
+  const clearSession = useCallback(() => {
+    authService.logout();
+    setCurrentUser(null);
+    setCampuses([]);
+    setCurrentCampusIdState("all");
+    setInterventionMode(null);
+    setIsAuthLoading(false);
   }, []);
 
   useEffect(() => {
-    if (!currentUser) return;
-    const effRole =
-      currentUser.effective_role ||
-      (currentUser.is_deputy && currentUser.deputy_of_role
-        ? currentUser.deputy_of_role
-        : currentUser.role);
+    initializeSession();
+  }, [initializeSession]);
 
-    // Seul le Super Super Admin (ou son adjoint global) peut rester en vue "all"
-    if (effRole !== "SUPER_SUPER_ADMIN" && currentUser.campus_id) {
-      setCurrentCampusIdState(String(currentUser.campus_id));
-    } else if (effRole === "SUPER_SUPER_ADMIN") {
-      setCurrentCampusIdState("all");
-    }
-  }, [currentUser]);
+  const setCurrentCampusId = useCallback(
+    (id: string) => {
+      const effRole = getEffectiveRole(currentUser);
+      if (effRole !== "SUPER_SUPER_ADMIN") {
+        return;
+      }
+      const strId = String(id);
+      setCurrentCampusIdState(strId);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("hsc-active-campus", strId);
+      }
+    },
+    [currentUser]
+  );
 
-  const setCurrentCampusId = (id: string) => {
-    const strId = String(id);
-    setCurrentCampusIdState(strId);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("hsc-active-campus", strId);
-    }
-  };
+  const enterIntervention = useCallback(
+    (target: InterventionTarget, label: string, campusId?: string) => {
+      const effRole = getEffectiveRole(currentUser);
+      if (effRole !== "SUPER_SUPER_ADMIN" && effRole !== "SUPER_ADMIN") {
+        return;
+      }
+      if (effRole === "SUPER_SUPER_ADMIN" && campusId) {
+        setCurrentCampusIdState(String(campusId));
+        if (typeof window !== "undefined") {
+          localStorage.setItem("hsc-active-campus", String(campusId));
+        }
+      }
+      setInterventionMode({ target, label });
+    },
+    [currentUser]
+  );
+
+  const exitIntervention = useCallback(() => {
+    setInterventionMode(null);
+  }, []);
 
   const currentCampus =
     currentCampusId === "all"
       ? null
       : campuses.find((c) => String(c.id) === String(currentCampusId)) || null;
 
-  const isGlobalScope = currentCampusId === "all";
+  const isGlobalScope =
+    getEffectiveRole(currentUser) === "SUPER_SUPER_ADMIN" && currentCampusId === "all";
 
   return (
     <TenantContext.Provider
@@ -87,6 +180,12 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         currentUser,
         setCurrentUser,
         isGlobalScope,
+        isAuthLoading,
+        interventionMode,
+        enterIntervention,
+        exitIntervention,
+        initializeSession,
+        clearSession,
       }}
     >
       {children}

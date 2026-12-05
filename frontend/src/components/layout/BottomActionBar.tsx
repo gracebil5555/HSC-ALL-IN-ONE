@@ -31,21 +31,21 @@ export const BottomActionBar: React.FC = () => {
     },
     {
       label: "Finances",
-      href: "/finances",
+      href: "/finances/vouchers",
       icon: <Receipt className="w-4 h-4" />,
       visible: canViewFinances,
     },
     {
       label: "Actifs",
-      href: "/patrimoine",
+      href: "/patrimoine/assets",
       icon: <Boxes className="w-4 h-4" />,
       visible: canViewPatrimoine,
     },
     {
       label: "IA Voix",
-      href: "/ai/voice-report",
+      href: "/ai/voice-to-action",
       icon: <Mic className="w-4 h-4" />,
-      visible: isSuperAdminOrAbove || isBrigadeDept,
+      visible: isBrigadeDept,
     },
   ].filter((i) => i.visible);
 

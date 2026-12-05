@@ -21,6 +21,8 @@ class UserSerializer(serializers.ModelSerializer):
     deputy_of_role = serializers.CharField(source='deputy_of.role', read_only=True)
     administered_departments = serializers.SerializerMethodField()
     department_codes = serializers.SerializerMethodField()
+    member_profile_id = serializers.SerializerMethodField()
+    allowed_apps = serializers.SerializerMethodField()
     department_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
     password = serializers.CharField(write_only=True, required=False)
 
@@ -34,8 +36,9 @@ class UserSerializer(serializers.ModelSerializer):
             'avatar', 'phone', 'is_active',
             'is_deputy', 'deputy_of', 'deputy_of_name', 'deputy_of_role',
             'delegated_permissions',
-            'administered_departments', 'department_codes', 'department_id',
-            'password'
+            'administered_departments', 'department_codes',
+            'member_profile_id', 'allowed_apps',
+            'department_id', 'password'
         ]
         read_only_fields = ['is_deputy', 'deputy_of', 'delegated_permissions']
 
@@ -105,6 +108,26 @@ class UserSerializer(serializers.ModelSerializer):
     def get_department_codes(self, obj):
         return sorted(_get_user_department_codes(obj))
 
+    def get_member_profile_id(self, obj):
+        member = getattr(obj, 'member_profile', None)
+        return member.id if member else None
+
+    def get_allowed_apps(self, obj):
+        eff_role = _effective_role(obj)
+        dept_codes = _get_user_department_codes(obj)
+        apps = ['member']
+        if eff_role in ('SUPER_SUPER_ADMIN', 'SUPER_ADMIN', 'ADMIN_DEPT'):
+            apps.append('web')
+        is_brigade_leader = hasattr(obj, 'led_brigades') and obj.led_brigades.filter(is_active=True).exists()
+        if (
+            eff_role in ('SUPER_SUPER_ADMIN', 'SUPER_ADMIN')
+            or is_brigade_leader
+            or bool(dept_codes.intersection({'BRIGADE', 'GDC'}))
+            or obj.ecclesial_function == 'BERGER'
+        ):
+            apps.append('brigade')
+        return sorted(set(apps))
+
     def _assign_department(self, user, department_id):
         if not department_id:
             return
@@ -136,21 +159,6 @@ class UserSerializer(serializers.ModelSerializer):
         user.save()
         self._assign_department(user, department_id)
         return user
-
-
-class RoleAssignmentSerializer(serializers.ModelSerializer):
-    user_name = serializers.CharField(source='user.get_full_name', read_only=True)
-    campus_name = serializers.CharField(source='campus.name', read_only=True)
-    department_name = serializers.CharField(source='department.name', read_only=True)
-    brigade_name = serializers.CharField(source='brigade.name', read_only=True)
-    deputy_of_name = serializers.CharField(source='deputy_of.get_full_name', read_only=True)
-    appointed_by_name = serializers.CharField(source='appointed_by.get_full_name', read_only=True)
-    role_display = serializers.CharField(source='get_role_display', read_only=True)
-
-    class Meta:
-        model = RoleAssignment
-        fields = '__all__'
-        read_only_fields = ['appointed_by', 'created_at']
 
 
     def update(self, instance, validated_data):

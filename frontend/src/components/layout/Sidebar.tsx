@@ -43,9 +43,10 @@ interface MenuGroup {
 
 export const Sidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setHovered, setMobileOpen } = useSidebar();
-  const { currentUser } = useTenant();
+  const { currentUser, interventionMode } = useTenant();
   const {
     isSuperSuperAdmin,
+    isSuperAdmin,
     isSuperAdminOrAbove,
     isAdminDept,
     canViewMembers,
@@ -61,10 +62,12 @@ export const Sidebar: React.FC = () => {
     departmentCodes,
     hasPermission,
   } = useRole();
+
   const canViewCommunications =
     (isSuperAdminOrAbove ||
       departmentCodes.some((c) => ["ACCUEIL", "SECRETARIAT", "COMMUNICATION"].includes(c))) &&
     hasPermission("voir");
+
   const pathname = usePathname();
   const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
@@ -76,14 +79,20 @@ export const Sidebar: React.FC = () => {
   };
 
   const isSSA = isSuperSuperAdmin;
+  // Les outils opérationnels de saisie (OCR, Voice, gestion détaillée caisse/stocks) ne sont
+  // affichés au Super-Super Admin / Super Admin QUE lorsqu'ils activent le Mode Intervention.
+  const isIntervening = Boolean(interventionMode);
 
-  // Définition des menus strictement adaptés au rôle et au département (Sections 9, 15, 20)
   const allMenuGroups: MenuGroup[] = [
     {
-      title: "Gouvernance & Fidèles",
+      title: isSSA
+        ? "Pilotage & Réseau Mondial"
+        : isSuperAdmin
+        ? "Pilotage Église Locale"
+        : "Gouvernance & Fidèles",
       items: [
         {
-          name: "Dashboard",
+          name: isSSA ? "Dashboard Réseau" : isSuperAdmin ? "Dashboard Église" : "Dashboard",
           path: "/dashboard",
           icon: <LayoutDashboard className="w-5 h-5" />,
           visible: true,
@@ -96,9 +105,17 @@ export const Sidebar: React.FC = () => {
           visible: isSuperAdminOrAbove || isAdminDept,
         },
         {
+          name: "Utilisateurs & Rôles",
+          path: "/users",
+          icon: <UserCheck className="w-5 h-5" />,
+          badge: isSSA ? "Réseau" : "Campus",
+          visible: isSuperAdminOrAbove,
+        },
+        {
           name: "Membres & Fidèles",
           path: "/members",
           icon: <Users className="w-5 h-5" />,
+          // Pour SSA/SA : accessible en mode suivi ou intervention (saisie déléguée à Accueil & Cellco)
           visible: canViewMembers,
         },
         {
@@ -115,17 +132,10 @@ export const Sidebar: React.FC = () => {
           visible: isSuperAdminOrAbove || isAccueilSocialSecDept || isChoraleDept || isBrigadeDept,
         },
         {
-          name: "Brigades & GDC",
+          name: "Cellco (Cellules Connectées)",
           path: "/brigades",
           icon: <Church className="w-5 h-5" />,
           visible: canViewBrigades,
-        },
-        {
-          name: "Utilisateurs & Rôles",
-          path: "/users",
-          icon: <UserCheck className="w-5 h-5" />,
-          badge: isSSA ? "Réseau" : "Adjoints",
-          visible: isSuperAdminOrAbove || isAdminDept,
         },
         {
           name: "Journal d'Audit",
@@ -137,24 +147,31 @@ export const Sidebar: React.FC = () => {
       ],
     },
     {
-      title: "Intendance & Finances",
+      title: isSuperAdminOrAbove && !isIntervening ? "Suivi & Validations" : "Intendance & Finances",
       items: [
         {
           name: "Patrimoine & Actifs",
           path: "/patrimoine/assets",
           icon: <Boxes className="w-5 h-5" />,
-          visible: canViewPatrimoine,
+          // Visible directement pour le gestionnaire Patrimoine, ou en mode intervention/suivi
+          visible: isPatrimoineDept || (canViewPatrimoine && (isIntervening || isSuperAdmin)),
         },
         {
           name: "Stocks Consommables",
           path: "/patrimoine/stocks",
           icon: <Package className="w-5 h-5" />,
-          visible: canViewPatrimoine,
+          visible: isPatrimoineDept || (canViewPatrimoine && isIntervening),
         },
         {
-          name: "Finances & Caisse",
+          name: "Inventaire Mensuel",
+          path: "/patrimoine/inventories",
+          icon: <FileText className="w-5 h-5" />,
+          visible: isPatrimoineDept || (canViewPatrimoine && (isSuperAdmin || isIntervening)),
+        },
+        {
+          name: isSuperAdminOrAbove && !isIntervening ? "Validations & Finances" : "Finances & Caisse",
           icon: <Receipt className="w-5 h-5" />,
-          visible: canViewFinances,
+          visible: isFinanceDept || (canViewFinances && (isSuperAdmin || isIntervening)),
           subItems: [
             { name: "Pièces de Caisse", path: "/finances/vouchers" },
             { name: "Journal Financier", path: "/finances/journal" },
@@ -179,36 +196,37 @@ export const Sidebar: React.FC = () => {
           visible: canViewAlerts,
         },
         {
-          name: "SMS & WhatsApp",
+          name: isSSA ? "Messages aux Pasteurs" : "SMS, WhatsApp & Email",
           path: "/communications",
           icon: <MessageSquare className="w-5 h-5" />,
-          badge: "Marketing",
+          badge: isSSA ? "Direction" : "Marketing",
           visible: canViewCommunications,
         },
       ],
     },
     {
-      title: "Moteur d'IA (Assistant)",
+      // Moteur IA (Voice & OCR) strictement réservé aux rôles opérationnels terrain (Cellco & Départements)
+      // — retiré par défaut du Super-Super Admin et du Super Admin !
+      title: "Outils Terrain & IA",
       items: [
         {
-          name: "Voice-to-Action",
+          name: "Rapport Vocal (Cellco)",
           path: "/ai/voice-to-action",
           icon: <Mic className="w-5 h-5" />,
-          badge: "Whisper",
-          visible: isSuperAdminOrAbove || isBrigadeDept,
+          badge: "Voix",
+          visible: isBrigadeDept || (isIntervening && interventionMode?.target === "CELLCO"),
         },
         {
           name: "OCR Émargement",
           path: "/ai/ocr-vision",
           icon: <ScanLine className="w-5 h-5" />,
-          badge: "Vision",
-          visible: isSuperAdminOrAbove || (isAdminDept && !isFinanceDept && !isPatrimoineDept),
+          badge: "Scan",
+          visible: isAdminDept && !isFinanceDept && !isPatrimoineDept,
         },
       ],
     },
   ];
 
-  // Filtrage dynamique des groupes de menu selon le rôle et le département
   const menuGroups = allMenuGroups
     .map((group) => ({
       ...group,
@@ -224,7 +242,7 @@ export const Sidebar: React.FC = () => {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={`fixed top-0 left-0 z-99999 h-screen flex flex-col bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transition-all duration-300 ease-in-out ${
-        showExpanded ? "w-[290px]" : "w-[90px]"
+        showExpanded ? "w-[280px] max-w-[85vw] xl:w-[290px]" : "w-[90px]"
       } ${
         isMobileOpen
           ? "translate-x-0"
@@ -257,7 +275,6 @@ export const Sidebar: React.FC = () => {
           )}
         </Link>
 
-        {/* Mobile Close Button */}
         {isMobileOpen && (
           <button
             onClick={() => setMobileOpen(false)}

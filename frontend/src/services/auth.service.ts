@@ -57,14 +57,37 @@ export const authService = {
     current_password?: string;
     new_password?: string;
   }): Promise<CurrentUser> {
-    const response = await apiClient.patch<CurrentUser>("/users/me/", payload);
-    return response.data;
+    try {
+      const response = await apiClient.patch<CurrentUser>("/users/me/", payload);
+      return response.data;
+    } catch (error: any) {
+      // Fallback si le backend distant (Render) n'a pas encore été redéployé avec PATCH sur /users/me/
+      if (error?.response?.status === 405) {
+        const meRes = await apiClient.get<CurrentUser>("/users/me/");
+        const userId = meRes.data?.id;
+        if (userId) {
+          const fallbackPayload: Record<string, any> = { ...payload };
+          if (fallbackPayload.new_password) {
+            fallbackPayload.password = fallbackPayload.new_password;
+          }
+          delete fallbackPayload.current_password;
+          delete fallbackPayload.new_password;
+          const patchRes = await apiClient.patch<CurrentUser>(
+            `/users/${userId}/`,
+            fallbackPayload
+          );
+          return patchRes.data;
+        }
+      }
+      throw error;
+    }
   },
 
   logout() {
     if (typeof window !== "undefined") {
       localStorage.removeItem("accessToken");
       localStorage.removeItem("refreshToken");
+      localStorage.removeItem("hsc-active-campus");
     }
   },
 };

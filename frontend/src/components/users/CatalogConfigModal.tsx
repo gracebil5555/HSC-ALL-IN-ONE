@@ -254,7 +254,7 @@ export const CatalogConfigModal: React.FC<CatalogConfigModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Référentiels Ecclésiaux & Statuts (Super-Super Admin)"
+      title="Référentiels Ecclésiaux & Statuts (Supervision Mondiale)"
       description="Configurez dynamiquement les fonctions ecclésiales (Sections 22, 25) et les statuts d'activité des membres (Section 26)."
       maxWidth="2xl"
     >

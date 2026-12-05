@@ -235,7 +235,7 @@ export default function FinanceGovernancePage() {
       <div className="p-6">
         <EmptyState
           title="Accès restreint"
-          description="La gouvernance financière est réservée aux administrateurs Finances et aux Super Admins."
+          description="La gouvernance financière est réservée aux Responsables Finances et aux Directions d'Églises."
           icon={<ShieldCheck className="w-6 h-6" />}
         />
       </div>
@@ -434,7 +434,7 @@ export default function FinanceGovernancePage() {
         isOpen={rateModalOpen}
         onClose={() => setRateModalOpen(false)}
         title={editingRate ? "Modifier le taux de change" : "Nouveau taux de change"}
-        description="Réservé au Super Super Admin (consolidation Siège Mondial)."
+        description="Réservé à la Supervision Mondiale (consolidation Siège Mondial)."
       >
         <form onSubmit={handleSaveRate} className="space-y-4">
           {rateError && (

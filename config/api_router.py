@@ -21,7 +21,13 @@ from apps.members.views import (
     MemberStatusCatalogViewSet,
     MemberTransferRequestViewSet,
 )
-from apps.patrimoine.views import AssetViewSet, AssetMovementViewSet, ConsumableItemViewSet, StockMovementViewSet
+from apps.patrimoine.views import (
+    AssetViewSet,
+    AssetMovementViewSet,
+    ConsumableItemViewSet,
+    StockMovementViewSet,
+    MonthlyInventoryViewSet,
+)
 from apps.assimilation.views import AssimilationProfileViewSet, ClassSessionViewSet, BaptismInterviewViewSet
 from apps.directory.views import BusinessProfileViewSet
 from apps.ai_engine.views import AILogViewSet
@@ -59,6 +65,7 @@ router.register("patrimoine/assets", AssetViewSet)
 router.register("patrimoine/asset-movements", AssetMovementViewSet)
 router.register("patrimoine/consumables", ConsumableItemViewSet)
 router.register("patrimoine/movements", StockMovementViewSet)
+router.register("patrimoine/inventories", MonthlyInventoryViewSet, basename="monthly-inventory")
 router.register("assimilation/profiles", AssimilationProfileViewSet)
 router.register("assimilation/classes", ClassSessionViewSet)
 router.register("assimilation/interviews", BaptismInterviewViewSet)

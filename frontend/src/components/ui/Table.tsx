@@ -34,7 +34,7 @@ export const TableHeaderCell: React.FC<React.ThHTMLAttributes<HTMLTableCellEleme
 }) => {
   return (
     <th
-      className={`px-5 py-3.5 text-theme-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400 ${className}`}
+      className={`px-3.5 py-3 sm:px-5 sm:py-3.5 text-theme-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400 whitespace-nowrap ${className}`}
       {...props}
     >
       {children}
@@ -68,7 +68,7 @@ export const TableCell: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> =
 }) => {
   return (
     <td
-      className={`px-5 py-4 text-theme-sm text-gray-700 dark:text-gray-300 align-middle ${className}`}
+      className={`px-3.5 py-3 sm:px-5 sm:py-4 text-theme-sm text-gray-700 dark:text-gray-300 align-middle ${className}`}
       {...props}
     >
       {children}

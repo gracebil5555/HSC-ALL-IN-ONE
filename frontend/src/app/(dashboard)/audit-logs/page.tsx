@@ -110,7 +110,7 @@ export default function AuditLogsPage() {
       <div className="p-6">
         <EmptyState
           title="Accès restreint"
-          description="Le journal d'audit immuable est réservé aux Super Admins d'Église et au Super Super Admin."
+          description="Le journal d'audit immuable est réservé à la Direction d'Église et à la Supervision Mondiale."
           icon={<ShieldCheck className="w-6 h-6" />}
         />
       </div>

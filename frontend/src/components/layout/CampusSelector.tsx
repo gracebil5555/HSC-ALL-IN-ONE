@@ -32,11 +32,11 @@ export const CampusSelector: React.FC = () => {
       <button
         onClick={() => canSwitchCampus && setIsOpen(!isOpen)}
         disabled={!canSwitchCampus}
-        className={`flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/5 transition-colors shadow-theme-xs ${
+        className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/5 transition-colors shadow-theme-xs max-w-[170px] sm:max-w-[260px] min-w-0 ${
           !canSwitchCampus ? "cursor-default opacity-90" : "cursor-pointer"
         }`}
       >
-        <div className="flex items-center justify-center w-6 h-6 rounded-md bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+        <div className="flex items-center justify-center w-6 h-6 rounded-md bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400 shrink-0">
           {currentCampus ? (
             <Building2 className="w-3.5 h-3.5" />
           ) : (
@@ -44,23 +44,23 @@ export const CampusSelector: React.FC = () => {
           )}
         </div>
 
-        <div className="flex flex-col text-left">
-          <span className="text-xs font-semibold leading-tight line-clamp-1">
+        <div className="flex flex-col text-left min-w-0">
+          <span className="text-xs font-semibold leading-tight truncate">
             {currentCampus ? currentCampus.name : "Réseau Mondial (Global)"}
           </span>
-          <span className="text-[10px] text-gray-400 leading-none">
+          <span className="hidden sm:block text-[10px] text-gray-400 leading-none truncate">
             {currentCampus ? `${currentCampus.city}, ${currentCampus.country}` : "Vue Consolidée"}
           </span>
         </div>
 
         {canSwitchCampus && (
-          <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          <ChevronDown className={`w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
         )}
       </button>
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute left-0 mt-2 w-72 rounded-xl border border-gray-200 bg-white p-2 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 z-99999 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 mt-2 w-[calc(100vw-2rem)] sm:w-72 max-w-[320px] rounded-xl border border-gray-200 bg-white p-2 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 z-99999 animate-in fade-in zoom-in-95 duration-100">
           <div className="px-3 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-800 mb-1">
             Changer de Contexte Tenant
           </div>

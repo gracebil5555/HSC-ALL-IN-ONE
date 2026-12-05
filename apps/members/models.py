@@ -1,3 +1,4 @@
+import uuid
 from django.db import models
 from django.conf import settings
 from apps.core.models import TenantBoundModel
@@ -79,6 +80,15 @@ class Member(TenantBoundModel):
         ("MEMBRE", "Membre"),
     ]
 
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='member_profile',
+        help_text="Compte utilisateur lié (pour l'App Mobile Membre)."
+    )
+    qr_code = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
     phone = models.CharField(max_length=30, blank=True)
@@ -117,6 +127,11 @@ class Member(TenantBoundModel):
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if not self.qr_code:
+            self.qr_code = uuid.uuid4()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"

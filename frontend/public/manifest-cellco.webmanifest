@@ -1,0 +1,27 @@
+{
+  "id": "/cellco-app",
+  "name": "HSC Cellco · GDC",
+  "short_name": "HSC Cellco",
+  "description": "Application mobile des responsables Cellco (Cellule Connectée) & GDC — Pointage dominical, suivi parcours membres et urgences.",
+  "start_url": "/cellco-app",
+  "scope": "/cellco-app",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "orientation": "portrait-primary",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/logo-hsc.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo-hsc.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

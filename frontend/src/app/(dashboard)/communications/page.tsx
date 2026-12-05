@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 
 type TabKey = "CAMPAIGNS" | "TEMPLATES" | "LOGS" | "CONSENTS";
+type CommChannel = "SMS" | "WHATSAPP" | "EMAIL" | "BOTH" | "ALL";
 
 export default function CommunicationsPage() {
   const { currentCampusId, currentUser, campuses } = useTenant();
@@ -64,11 +65,11 @@ export default function CommunicationsPage() {
       ? currentCampusId
       : String(currentUser?.campus_id || campuses[0]?.id || "1");
 
-  // Formulaire Campagne
+  // Formulaire Campagne (SMS, WhatsApp & Email / Mailing)
   const [campaignForm, setCampaignForm] = useState({
     title: "",
     template: "",
-    channel: "SMS" as "SMS" | "WHATSAPP" | "BOTH",
+    channel: "SMS" as CommChannel,
     audience_type: "INACTIVE_MEMBERS",
     target_status: "INACTIF",
     target_ecclesial_function: "MEMBRE",
@@ -81,7 +82,7 @@ export default function CommunicationsPage() {
   const [templateForm, setTemplateForm] = useState({
     name: "",
     category: "INVITATION",
-    channel: "BOTH" as "SMS" | "WHATSAPP" | "BOTH",
+    channel: "ALL" as CommChannel,
     body: "Bonjour {first_name}, {campus_name} vous invite à notre prochain culte !",
     is_auto_welcome: false,
   });
@@ -188,7 +189,7 @@ export default function CommunicationsPage() {
       setTemplateForm({
         name: "",
         category: "INVITATION",
-        channel: "BOTH",
+        channel: "ALL",
         body: "Bonjour {first_name}, {campus_name} vous informe...",
         is_auto_welcome: false,
       });
@@ -219,8 +220,8 @@ export default function CommunicationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Marketing Relationnel — SMS & WhatsApp"
-        description="Campagnes ciblées, scénarios automatiques de bienvenue, modèles réutilisables et gestion des consentements"
+        title="Marketing Relationnel — SMS, WhatsApp & Email"
+        description="Campagnes ciblées (SMS, WhatsApp et Mailing), scénarios automatiques de bienvenue, modèles réutilisables et gestion des consentements"
         breadcrumbs={[{ label: "Communications" }]}
       />
 
@@ -229,14 +230,14 @@ export default function CommunicationsPage() {
         <StatCard
           title="Messages Journalisés"
           value={logs.length}
-          subtitle="SMS & WhatsApp envoyés / simulés"
+          subtitle="SMS, WhatsApp & Emails envoyés / simulés"
           icon={<MessageSquare className="w-6 h-6 text-brand-500" />}
           iconBgColor="bg-brand-50 dark:bg-brand-500/15"
         />
         <StatCard
           title="Campagnes Lancées"
           value={campaigns.length}
-          subtitle="Envois groupés & relances"
+          subtitle="Envois groupés & mailing"
           icon={<Send className="w-6 h-6 text-success-500" />}
           iconBgColor="bg-success-50 dark:bg-success-500/15"
         />
@@ -248,8 +249,8 @@ export default function CommunicationsPage() {
           iconBgColor="bg-blue-50 dark:bg-blue-500/15"
         />
         <StatCard
-          title="Membres Opt-in WhatsApp"
-          value={members.filter((m) => m.whatsapp_opt_in !== false && !m.unsubscribed_at).length}
+          title="Membres avec Email"
+          value={members.filter((m) => Boolean(m.email)).length}
           subtitle={`Sur ${members.length} fidèles du périmètre`}
           icon={<UserCheck className="w-6 h-6 text-warning-500" />}
           iconBgColor="bg-warning-50 dark:bg-warning-500/15"
@@ -285,15 +286,15 @@ export default function CommunicationsPage() {
           <div className="lg:col-span-5">
             <ComponentCard
               title="Nouvel Envoi Ciblé"
-              desc="Relancez les membres inactifs, nouveaux venus ou responsables de départements"
+              desc="Envoyez des SMS, messages WhatsApp ou campagnes Email / Mailing"
             >
               <form onSubmit={handleSendCampaign} className="space-y-4">
                 <div>
-                  <Label required>Titre de la campagne</Label>
+                  <Label required>Objet / Titre de la campagne</Label>
                   <Input
                     value={campaignForm.title}
                     onChange={(e) => setCampaignForm({ ...campaignForm, title: e.target.value })}
-                    placeholder="Ex: Relance culte dimanche / Réunion responsables"
+                    placeholder="Ex: Programme du mois / Newsletter / Relance culte"
                     required
                   />
                 </div>
@@ -307,21 +308,23 @@ export default function CommunicationsPage() {
                       <option value="INACTIVE_MEMBERS">Membres inactifs</option>
                       <option value="NEW_MEMBERS">Nouveaux venus</option>
                       <option value="ALL_MEMBERS">Tous les membres</option>
-                      <option value="LEADERS_AND_DEPUTIES">Responsables & Adjoints</option>
-                      <option value="BY_STATUS">Par statut d'activité</option>
+                      <option value="LEADERS_AND_DEPUTIES">Responsables &amp; Délégués</option>
+                      <option value="BY_STATUS">Par statut d&apos;activité</option>
                       <option value="BY_FUNCTION">Par fonction ecclésiale</option>
                       <option value="BY_DEPARTMENT">Par département</option>
                     </Select>
                   </div>
                   <div>
-                    <Label>Canal d'envoi</Label>
+                    <Label>Canal d&apos;envoi</Label>
                     <Select
                       value={campaignForm.channel}
-                      onChange={(e) => setCampaignForm({ ...campaignForm, channel: e.target.value as any })}
+                      onChange={(e) => setCampaignForm({ ...campaignForm, channel: e.target.value as CommChannel })}
                     >
                       <option value="SMS">SMS</option>
                       <option value="WHATSAPP">WhatsApp</option>
-                      <option value="BOTH">SMS & WhatsApp</option>
+                      <option value="EMAIL">Email / Mailing</option>
+                      <option value="BOTH">SMS &amp; WhatsApp</option>
+                      <option value="ALL">SMS, WhatsApp &amp; Email</option>
                     </Select>
                   </div>
                 </div>
@@ -374,7 +377,7 @@ export default function CommunicationsPage() {
                 {campaignForm.audience_type === "LEADERS_AND_DEPUTIES" && (
                   <div className="flex items-center justify-between p-3 rounded-xl border border-gray-200 dark:border-gray-800">
                     <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
-                      Inclure les adjoints de départements
+                      Inclure les délégués de départements
                     </span>
                     <Toggle
                       checked={campaignForm.include_deputies}
@@ -399,7 +402,7 @@ export default function CommunicationsPage() {
                 </div>
 
                 <div>
-                  <Label required>Contenu du message</Label>
+                  <Label required>Contenu du message / email</Label>
                   <Textarea
                     rows={4}
                     value={campaignForm.custom_body}
@@ -420,7 +423,7 @@ export default function CommunicationsPage() {
           </div>
 
           <div className="lg:col-span-7">
-            <ComponentCard title="Campagnes Récentes" desc="Suivi des envois groupés du périmètre">
+            <ComponentCard title="Campagnes Récentes" desc="Suivi des envois groupés SMS, WhatsApp et Email">
               <TableContainer>
                 <TableHead>
                   <TableHeaderCell>Campagne</TableHeaderCell>
@@ -459,7 +462,9 @@ export default function CommunicationsPage() {
                           </span>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="light" color="info" size="sm">{c.channel}</Badge>
+                          <Badge variant="light" color={c.channel === "EMAIL" ? "primary" : "info"} size="sm">
+                            {c.channel}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <span className="text-xs font-mono">
@@ -496,7 +501,7 @@ export default function CommunicationsPage() {
                   <Input
                     value={templateForm.name}
                     onChange={(e) => setTemplateForm({ ...templateForm, name: e.target.value })}
-                    placeholder="Ex: Bienvenue Culte Dominical"
+                    placeholder="Ex: Bienvenue Culte Dominical / Newsletter Mensuelle"
                     required
                   />
                 </div>
@@ -520,11 +525,13 @@ export default function CommunicationsPage() {
                     <Label>Canal</Label>
                     <Select
                       value={templateForm.channel}
-                      onChange={(e) => setTemplateForm({ ...templateForm, channel: e.target.value as any })}
+                      onChange={(e) => setTemplateForm({ ...templateForm, channel: e.target.value as CommChannel })}
                     >
                       <option value="SMS">SMS</option>
                       <option value="WHATSAPP">WhatsApp</option>
-                      <option value="BOTH">SMS & WhatsApp</option>
+                      <option value="EMAIL">Email / Mailing</option>
+                      <option value="BOTH">SMS &amp; WhatsApp</option>
+                      <option value="ALL">SMS, WhatsApp &amp; Email</option>
                     </Select>
                   </div>
                 </div>
@@ -543,7 +550,7 @@ export default function CommunicationsPage() {
                       Déclenchement automatique (Nouveau Venu)
                     </span>
                     <span className="text-[11px] text-gray-400">
-                      Envoyé automatiquement à l'inscription d'un nouveau venu
+                      Envoyé automatiquement à l&apos;inscription d&apos;un nouveau venu
                     </span>
                   </div>
                   <Toggle
@@ -568,7 +575,7 @@ export default function CommunicationsPage() {
                     className="p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.02] space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-sm text-gray-900 dark:text-white">
                           {tpl.name}
                         </span>
@@ -605,10 +612,10 @@ export default function CommunicationsPage() {
 
       {/* TAB 3: LOGS */}
       {activeTab === "LOGS" && (
-        <ComponentCard title="Historique des Messages" desc="Traçabilité complète des envois SMS & WhatsApp">
+        <ComponentCard title="Historique des Messages" desc="Traçabilité complète des envois SMS, WhatsApp & Email">
           <TableContainer>
             <TableHead>
-              <TableHeaderCell>Destinataire</TableHeaderCell>
+              <TableHeaderCell>Destinataire (Tél / Email)</TableHeaderCell>
               <TableHeaderCell>Canal</TableHeaderCell>
               <TableHeaderCell>Message rendu</TableHeaderCell>
               <TableHeaderCell>Statut</TableHeaderCell>
@@ -628,10 +635,18 @@ export default function CommunicationsPage() {
                       <span className="font-semibold text-xs text-gray-900 dark:text-white block">
                         {log.recipient_name}
                       </span>
-                      <span className="text-[11px] text-gray-400 font-mono">{log.recipient_phone}</span>
+                      <span className="text-[11px] text-gray-400 font-mono block">
+                        {log.channel === "EMAIL"
+                          ? log.recipient_email || "—"
+                          : [log.recipient_phone, log.recipient_email].filter(Boolean).join(" • ") || "—"}
+                      </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="light" color={log.channel === "WHATSAPP" ? "success" : "info"} size="sm">
+                      <Badge
+                        variant="light"
+                        color={log.channel === "WHATSAPP" ? "success" : log.channel === "EMAIL" ? "primary" : "info"}
+                        size="sm"
+                      >
                         {log.channel}
                       </Badge>
                     </TableCell>
@@ -664,11 +679,11 @@ export default function CommunicationsPage() {
 
       {/* TAB 4: CONSENTS */}
       {activeTab === "CONSENTS" && (
-        <ComponentCard title="Gestion des Consentements (Opt-in / Désinscription)" desc="Préférences SMS et WhatsApp des fidèles">
+        <ComponentCard title="Gestion des Consentements (Opt-in / Désinscription)" desc="Préférences SMS, WhatsApp et adresses email des fidèles">
           <TableContainer>
             <TableHead>
               <TableHeaderCell>Fidèle</TableHeaderCell>
-              <TableHeaderCell>Téléphone</TableHeaderCell>
+              <TableHeaderCell>Téléphone &amp; Email</TableHeaderCell>
               <TableHeaderCell>Statut</TableHeaderCell>
               <TableHeaderCell>Opt-in SMS</TableHeaderCell>
               <TableHeaderCell>Opt-in WhatsApp</TableHeaderCell>
@@ -682,9 +697,12 @@ export default function CommunicationsPage() {
                     </span>
                   </TableCell>
                   <TableCell>
-                    <span className="text-xs font-mono text-gray-600 dark:text-gray-300">
+                    <span className="text-xs font-mono text-gray-600 dark:text-gray-300 block">
                       {m.phone || "—"}
                     </span>
+                    {m.email && (
+                      <span className="text-[11px] text-gray-400 block">{m.email}</span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge variant="light" color="info" size="sm">

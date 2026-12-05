@@ -8,7 +8,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useTenant } from "@/context/TenantContext";
 import { useRole } from "@/hooks/useRole";
 import { CampusSelector } from "@/components/layout/CampusSelector";
-import { authService } from "@/services/auth.service";
+import { membersService } from "@/services/members.service";
 import {
   Menu,
   Moon,
@@ -32,12 +32,27 @@ export const Header: React.FC = () => {
   const router = useRouter();
   const { isExpanded, toggleExpanded, toggleMobileOpen } = useSidebar();
   const { theme, toggleTheme } = useTheme();
-  const { currentUser } = useTenant();
-  const { isSuperSuperAdmin, isSuperAdminOrAbove, canManageUsers } = useRole();
+  const { currentUser, currentCampusId, clearSession } = useTenant();
+  const { isSuperSuperAdmin, isSuperAdminOrAbove, canManageUsers, canViewAlerts } = useRole();
   const isSuperAdmin = isSuperAdminOrAbove;
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isUserOpen, setIsUserOpen] = useState(false);
+  const [openAlerts, setOpenAlerts] = useState<{ id: number; title: string; member_name?: string; description?: string }[]>([]);
+
+  useEffect(() => {
+    if (!currentUser || !canViewAlerts) {
+      setOpenAlerts([]);
+      return;
+    }
+    membersService
+      .getAlerts(currentCampusId)
+      .then((list) => {
+        const active = (Array.isArray(list) ? list : []).filter((a: any) => a.status !== "RESOLVED");
+        setOpenAlerts(active.slice(0, 5));
+      })
+      .catch(() => setOpenAlerts([]));
+  }, [currentUser?.id, currentCampusId, canViewAlerts]);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
@@ -56,14 +71,14 @@ export const Header: React.FC = () => {
   }, []);
 
   const handleLogout = () => {
-    authService.logout();
-    window.location.href = "/login";
+    clearSession();
+    router.replace("/login");
   };
 
   return (
-    <header className="sticky top-0 z-40 flex items-center justify-between h-18 px-4 lg:px-8 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 transition-colors">
+    <header className="sticky top-0 z-40 flex items-center justify-between gap-2 h-16 sm:h-18 px-3 sm:px-4 lg:px-8 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 transition-colors">
       {/* Left: Sidebar toggle & Campus selector */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           onClick={toggleExpanded}
           className="hidden xl:flex items-center justify-center w-10 h-10 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
@@ -90,14 +105,14 @@ export const Header: React.FC = () => {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Rechercher un membre, une brigade, une transaction..."
+            placeholder="Rechercher un membre, une Cellco, une transaction..."
             className="w-full h-10 pl-10 pr-4 text-xs bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/60 rounded-xl text-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-hsc-orange-500/20 focus:border-brand-500 transition-all"
           />
         </div>
       </div>
 
       {/* Right Actions: Theme, Notifications, User */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         {/* Direct Action: Créer / Gérer les Comptes (Admins) */}
         {canManageUsers && (
           <Link
@@ -129,37 +144,42 @@ export const Header: React.FC = () => {
             aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-error-500 ring-2 ring-white dark:ring-gray-900" />
+            {openAlerts.length > 0 && (
+              <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-error-500 ring-2 ring-white dark:ring-gray-900" />
+            )}
           </button>
 
           {isNotifOpen && (
-            <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 z-99999 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-[340px] rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 z-99999 animate-in fade-in zoom-in-95 duration-100">
               <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100 dark:border-gray-800 px-1">
-                <span className="text-xs font-semibold text-gray-800 dark:text-white">Alertes Pastorales & Système</span>
+                <span className="text-xs font-semibold text-gray-800 dark:text-white">Alertes Pastorales &amp; Suivi</span>
                 <span className="text-[10px] bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400 px-1.5 py-0.5 rounded-full font-bold">
-                  2 nouvelles
+                  {openAlerts.length} active(s)
                 </span>
               </div>
               <div className="space-y-1.5">
-                <div className="p-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 transition-colors cursor-pointer flex gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-warning-50 dark:bg-warning-500/15 text-warning-600 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-gray-800 dark:text-white truncate">Absence prolongée détectée</p>
-                    <p className="text-[11px] text-gray-400 truncate">Brigade David · Frère David M. (3 dimanches)</p>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 transition-colors cursor-pointer flex gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-info-50 dark:bg-info-500/15 text-info-600 flex items-center justify-center shrink-0">
-                    <Receipt className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-gray-800 dark:text-white truncate">Pièce de caisse en attente</p>
-                    <p className="text-[11px] text-gray-400 truncate">PC-2026-004 · Achat carburant groupe</p>
-                  </div>
-                </div>
+                {openAlerts.length === 0 ? (
+                  <p className="text-xs text-gray-400 text-center py-4">Aucune alerte en attente.</p>
+                ) : (
+                  openAlerts.map((alert) => (
+                    <Link
+                      key={alert.id}
+                      href="/alerts"
+                      onClick={() => setIsNotifOpen(false)}
+                      className="p-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-white/5 transition-colors flex gap-3"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-warning-50 dark:bg-warning-500/15 text-warning-600 flex items-center justify-center shrink-0">
+                        <AlertTriangle className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-gray-800 dark:text-white truncate">{alert.title}</p>
+                        <p className="text-[11px] text-gray-400 truncate">
+                          {alert.member_name || alert.description || "Suivi pastoral"}
+                        </p>
+                      </div>
+                    </Link>
+                  ))
+                )}
               </div>
               <div className="mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 text-center">
                 <Link
@@ -211,7 +231,7 @@ export const Header: React.FC = () => {
           </button>
 
           {isUserOpen && (
-            <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 z-99999 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-72 max-w-[320px] rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 z-99999 animate-in fade-in zoom-in-95 duration-100">
               {/* Profile Details */}
               <div className="px-3 py-2 border-b border-gray-100 dark:border-gray-800 mb-2">
                 <p className="text-xs font-semibold text-gray-800 dark:text-white/90">
@@ -259,7 +279,7 @@ export const Header: React.FC = () => {
                     <div className="flex flex-col text-left">
                       <span>Comptes & Gouvernance</span>
                       <span className="text-[10px] text-gray-400 font-normal">
-                        {isSuperSuperAdmin ? "Créer des Super Admins & gérer le réseau" : "Gérer les comptes de l'église"}
+                        {isSuperSuperAdmin ? "Nommer les Directions d'Églises & gérer le réseau" : "Gérer les comptes de l'église"}
                       </span>
                     </div>
                   </Link>
@@ -272,6 +292,28 @@ export const Header: React.FC = () => {
                 >
                   <AlertTriangle className="w-4 h-4 text-warning-500" />
                   <span>Alertes Pastorales</span>
+                </Link>
+
+                <div className="my-1 border-t border-gray-100 dark:border-gray-800" />
+
+                {(currentUser?.allowed_apps?.includes("brigade") || isSuperAdmin) && (
+                  <Link
+                    href="/cellco-app"
+                    onClick={() => setIsUserOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors"
+                  >
+                    <Shield className="w-4 h-4 text-indigo-500" />
+                    <span>Ouvrir App Mobile Cellco</span>
+                  </Link>
+                )}
+
+                <Link
+                  href="/member-app"
+                  onClick={() => setIsUserOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors"
+                >
+                  <User className="w-4 h-4 text-emerald-500" />
+                  <span>Ouvrir App Mobile Membre</span>
                 </Link>
               </div>
 

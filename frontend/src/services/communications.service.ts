@@ -8,7 +8,7 @@ export interface MessageTemplateItem {
   name: string;
   category: string;
   category_display?: string;
-  channel: "SMS" | "WHATSAPP" | "BOTH";
+  channel: "SMS" | "WHATSAPP" | "EMAIL" | "BOTH" | "ALL";
   channel_display?: string;
   body: string;
   is_active: boolean;
@@ -23,7 +23,7 @@ export interface CommunicationCampaignItem {
   title: string;
   template: number | null;
   template_name?: string;
-  channel: "SMS" | "WHATSAPP" | "BOTH";
+  channel: "SMS" | "WHATSAPP" | "EMAIL" | "BOTH" | "ALL";
   custom_body: string;
   audience_type: string;
   audience_display?: string;
@@ -49,7 +49,8 @@ export interface MessageLogItem {
   campaign_title?: string;
   recipient_name: string;
   recipient_phone: string;
-  channel: "SMS" | "WHATSAPP";
+  recipient_email?: string;
+  channel: "SMS" | "WHATSAPP" | "EMAIL";
   status: "QUEUED" | "SENT" | "DELIVERED" | "FAILED" | "SIMULATED";
   status_display?: string;
   rendered_content: string;

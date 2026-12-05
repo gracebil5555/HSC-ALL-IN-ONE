@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { membersService } from "@/services/members.service";
 import { Member } from "@/types/member.types";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -15,27 +15,27 @@ import {
   MessageCircle,
   MapPin,
   Calendar,
-  Church,
-  ShieldCheck,
   CheckCircle2,
   AlertTriangle,
   GitMerge,
   Droplet,
 } from "lucide-react";
 
-export default function MemberDetailPage() {
-  const params = useParams();
-  const id = params?.id as string;
+function MemberDetailContent() {
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id") || "";
   const [member, setMember] = useState<Member | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (id) {
-      membersService.getMemberById(id).then((data) => {
-        setMember(data);
-        setIsLoading(false);
-      });
+    if (!id) {
+      setIsLoading(false);
+      return;
     }
+    membersService.getMemberById(id).then((data) => {
+      setMember(data);
+      setIsLoading(false);
+    });
   }, [id]);
 
   if (isLoading) {
@@ -53,7 +53,7 @@ export default function MemberDetailPage() {
         <Link href="/members">
           <Button variant="outline" size="sm">
             <ArrowLeft className="w-4 h-4 mr-1.5" />
-            Retour à l'annuaire
+            Retour à l&apos;annuaire
           </Button>
         </Link>
       </div>
@@ -83,13 +83,12 @@ export default function MemberDetailPage() {
           <Link href="/members">
             <Button variant="outline" size="sm">
               <ArrowLeft className="w-4 h-4 mr-1.5" />
-              Retour à l'annuaire
+              Retour à l&apos;annuaire
             </Button>
           </Link>
         }
       />
 
-      {/* Top Profile Summary Card */}
       <Card>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
@@ -169,18 +168,18 @@ export default function MemberDetailPage() {
         </div>
       </Card>
 
-      {/* Grid: Affiliations & Spiritual Journey */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Affiliations */}
         <ComponentCard title="Affiliations & Rôles Ecclésiaux">
           <div className="space-y-4 text-xs">
             <div className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-800">
               <span className="text-gray-500">Campus de rattachement</span>
-              <span className="font-semibold text-gray-900 dark:text-white">{(member as any).campus_name || "Campus Local"}</span>
+              <span className="font-semibold text-gray-900 dark:text-white">
+                {(member as any).campus_name || "Campus Local"}
+              </span>
             </div>
 
             <div className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-800">
-              <span className="text-gray-500">Brigade / GDC (Optionnelle)</span>
+              <span className="text-gray-500">Cellco / GDC</span>
               {member.brigade_name ? (
                 <Badge variant="light" color="primary" size="sm">
                   {member.brigade_name}
@@ -208,7 +207,6 @@ export default function MemberDetailPage() {
           </div>
         </ComponentCard>
 
-        {/* Observations */}
         <ComponentCard title="Notes Pastorales & Circonstances">
           <div className="space-y-3 text-xs">
             <p className="text-gray-600 dark:text-gray-300 leading-relaxed bg-gray-50 dark:bg-gray-800/50 p-3.5 rounded-xl">
@@ -220,14 +218,13 @@ export default function MemberDetailPage() {
                 Objectif de Suivi
               </span>
               <p className="text-gray-600 dark:text-gray-400 text-[11px]">
-                Maintenir le contact hebdomadaire via l'animateur de brigade et encourager la fréquentation assidue du culte d'affermissement.
+                Maintenir le contact hebdomadaire via le responsable Cellco / GDC et encourager la fréquentation assidue du culte d&apos;affermissement.
               </p>
             </div>
           </div>
         </ComponentCard>
       </div>
 
-      {/* Stepper Assimilation Progression */}
       <ComponentCard
         title="Parcours Spirituel d'Assimilation des Âmes"
         desc="Progression à travers les 5 étapes fondamentales HSC"
@@ -273,5 +270,19 @@ export default function MemberDetailPage() {
         </div>
       </ComponentCard>
     </div>
+  );
+}
+
+export default function MemberDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-20 text-center text-sm text-gray-500">
+          Chargement de la fiche fidèle...
+        </div>
+      }
+    >
+      <MemberDetailContent />
+    </Suspense>
   );
 }

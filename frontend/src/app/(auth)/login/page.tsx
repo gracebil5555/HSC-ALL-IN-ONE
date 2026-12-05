@@ -9,28 +9,35 @@ import { Eye, EyeOff, Lock, Mail, AlertCircle, ShieldCheck, UserCheck } from "lu
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Input";
 
+import { getDefaultAppRoute } from "@/types/auth.types";
+
 export default function LoginPage() {
   const router = useRouter();
-  const { setCurrentUser } = useTenant();
+  const { currentUser, isAuthLoading, initializeSession } = useTenant();
 
-  const [email, setEmail] = useState("roland.elenga@hsc-eglise.org");
-  const [password, setPassword] = useState("Password123!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  React.useEffect(() => {
+    if (!isAuthLoading && currentUser) {
+      router.replace(getDefaultAppRoute(currentUser));
+    }
+  }, [isAuthLoading, currentUser, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setErrorMsg("");
     try {
-      // Login to get JWT
       await authService.login(email.trim(), password);
-      // Fetch user profile
-      const user = await authService.getCurrentUser();
-      setCurrentUser(user);
-      
-      router.push("/dashboard");
+      const user = await initializeSession();
+      if (!user) {
+        throw new Error("Impossible de charger le profil utilisateur.");
+      }
+      router.replace(getDefaultAppRoute(user));
     } catch (err: any) {
       console.error("Login failed:", err);
       const serverMsg = err?.response?.data?.detail || "Identifiants incorrects ou serveur indisponible. Veuillez vérifier vos accès.";
@@ -166,7 +173,7 @@ export default function LoginPage() {
               <ShieldCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />
               <div>
                 <span className="font-semibold text-gray-800 dark:text-gray-200 block">Apôtre Roland ELENGA</span>
-                <span className="text-[11px] text-gray-400">Super Super Admin · Réseau Global</span>
+                <span className="text-[11px] text-gray-400">Supervision Mondiale · Réseau Global</span>
               </div>
             </div>
             <span className="text-[11px] font-mono text-gray-400 group-hover:text-brand-600 dark:group-hover:text-brand-400">
@@ -183,7 +190,7 @@ export default function LoginPage() {
               <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <div>
                 <span className="font-semibold text-gray-800 dark:text-gray-200 block">Pasteur Chancel NIATI</span>
-                <span className="text-[11px] text-gray-400">Super Admin · Mpita (Église Mère)</span>
+                <span className="text-[11px] text-gray-400">Direction d&apos;Église · Mpita (Église Mère)</span>
               </div>
             </div>
             <span className="text-[11px] font-mono text-gray-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">

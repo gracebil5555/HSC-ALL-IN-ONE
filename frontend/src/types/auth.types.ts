@@ -87,9 +87,30 @@ export interface CurrentUser {
   administered_departments?: AdministeredDepartmentInfo[];
   department_codes?: string[];
 
+  /** Liaison fiche membre et surfaces applicatives autorisées */
+  member_profile_id?: number | null;
+  allowed_apps?: ("web" | "brigade" | "member")[];
+
   phone?: string;
   avatar?: string;
   is_active: boolean;
+}
+
+export function getDefaultAppRoute(user: CurrentUser | null): string {
+  if (!user) return "/login";
+  const apps = Array.isArray(user.allowed_apps) ? user.allowed_apps : [];
+  if (
+    apps.includes("web") ||
+    ["SUPER_SUPER_ADMIN", "SUPER_ADMIN", "ADMIN_DEPT"].includes(
+      user.effective_role || user.role
+    )
+  ) {
+    return "/dashboard";
+  }
+  if (apps.includes("brigade") || user.ecclesial_function === "BERGER") {
+    return "/cellco-app";
+  }
+  return "/member-app";
 }
 
 export interface CreateUserPayload {
@@ -132,11 +153,11 @@ export interface OperationalProfile {
 export const OPERATIONAL_PROFILES: OperationalProfile[] = [
   {
     id: "PASTEUR_CAMPUS",
-    label: "Super Admin Campus (Pasteur Principal Local)",
+    label: "Direction d'Église (Pasteur Principal Local)",
     role: "SUPER_ADMIN",
     function: "PASTEUR",
     defaultTitle: "Pasteur",
-    badge: "Super Admin",
+    badge: "Direction d'Église",
     desc: "Gestion intégrale d'un campus local, validation des dépenses de caisse et gouvernance des comptes locaux.",
     support: "Web Desktop",
     scope: "Extension / Campus Local (ex: Ngoyo, Mpaka, Moungali, Canada)",
@@ -188,19 +209,19 @@ export const OPERATIONAL_PROFILES: OperationalProfile[] = [
   },
   {
     id: "CHEF_BRIGADE",
-    label: "Chef de Brigade / Animateur GDC",
+    label: "Responsable Cellco (Cellule Connectée)",
     role: "ADJOINT",
     function: "BERGER",
-    defaultTitle: "Berger",
-    badge: "Brigade PWA",
-    desc: "Pointage dominical en un clic ou par mémo vocal IA (Voice-to-Data), et transmission directe des urgences pastorales.",
-    support: "Mobile PWA & Web",
-    scope: "Unité Pastorale de Proximité (20-40 fidèles)",
+    defaultTitle: "Berger Cellco",
+    badge: "Cellco PWA",
+    desc: "Pointage dominical en un clic, rapports écrits ou vocaux et transmission directe des urgences au Pasteur de l'extension.",
+    support: "Mobile PWA Cellco",
+    scope: "Cellule Connectée de Proximité (20-40 fidèles)",
     features: [
-      "Pointage dominical des présences (un clic)",
-      "Mémos vocaux WhatsApp / Voice-to-Action (IA Whisper)",
-      "Signalement direct des alertes (santé, hospitalisation, deuil)",
-      "Suivi de proximité des âmes de la brigade",
+      "Pointage dominical des présences (en ligne ou hors-ligne)",
+      "Rapports & urgences par message écrit OU message vocal",
+      "Signalement direct au Pasteur de l'extension (santé, deuil)",
+      "Suivi de proximité des membres de la Cellco",
     ],
   },
   {

@@ -1095,6 +1095,7 @@ export default function DashboardPage() {
     currentUser,
     currentCampusId,
     setCurrentCampusId,
+    isAuthLoading,
   } = useTenant();
   const {
     isSuperSuperAdmin,
@@ -1171,6 +1172,8 @@ export default function DashboardPage() {
       const canFetchTransactions = isSuperSuperAdmin || isSuperAdmin || isFinanceDept;
       const canFetchMembersAndAlerts = !isStrictlyFinanceOrPatrimoine;
 
+      const canFetchUsers = isSuperSuperAdmin || isSuperAdmin;
+
       const [
         membersData,
         vouchersData,
@@ -1185,7 +1188,7 @@ export default function DashboardPage() {
       ] = await Promise.all([
         canFetchMembersAndAlerts ? membersService.getMembers(currentCampusId) : Promise.resolve([]),
         financesService.getVouchers(currentCampusId),
-        usersService.getUsers(currentCampusId),
+        canFetchUsers ? usersService.getUsers(currentCampusId) : Promise.resolve([]),
         departmentsService.getCatalog(),
         canFetchPatrimoine ? patrimoineService.getAssets(currentCampusId) : Promise.resolve([]),
         canFetchPatrimoine ? patrimoineService.getStocks(currentCampusId) : Promise.resolve([]),
@@ -1212,8 +1215,9 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
+    if (isAuthLoading || !currentUser) return;
     loadDashboardData();
-  }, [currentCampusId]);
+  }, [currentCampusId, currentUser?.id, isAuthLoading]);
 
   // Handler Création d'Extension (Super Super Admin)
   const handleCreateExtension = async (e: React.FormEvent) => {
@@ -1620,7 +1624,7 @@ export default function DashboardPage() {
       >
         <form onSubmit={handleCreateExtension} className="space-y-4">
           <p className="text-xs text-gray-500">
-            En tant que Super Super Admin, vous pouvez implanter une nouvelle église autonome rattachée à l'Église Mère ou à une église parent.
+            Depuis la Supervision Mondiale, vous pouvez implanter une nouvelle église autonome rattachée à l'Église Mère ou à une église parent.
           </p>
 
           <div>
@@ -1689,7 +1693,7 @@ export default function DashboardPage() {
           </div>
 
           <div>
-            <Label>Attribuer un Super Admin (Pasteur / Berger dirigeant)</Label>
+            <Label>Attribuer une Direction d&apos;Église (Pasteur / Berger dirigeant)</Label>
             <select
               value={extensionForm.lead_pastor}
               onChange={(e) => setExtensionForm({ ...extensionForm, lead_pastor: e.target.value })}

@@ -82,7 +82,7 @@ cp .env.example .env
 python manage.py migrate
 
 # Peupler la base avec les données réelles du Siège de Mpita
-python manage.py seed_hsc_db
+python manage.py seed_database
 ```
 
 ### 4. Lancement du serveur de développement

@@ -8,13 +8,13 @@ class User(AbstractUser):
       et Fonction ecclésiale (Pasteur, Ancien, Diacre, Berger, etc.).
     - Système d'Adjoint à chaque niveau avec délégation de permissions.
     """
-    # 1. Rôles Techniques
+    # 1. Rôles Techniques (libellés métier HSC)
     ROLE_CHOICES = [
-        ("SUPER_SUPER_ADMIN", "Super Super Admin (Global HSC)"),
-        ("SUPER_ADMIN", "Super Admin (Église / Extension)"),
-        ("ADMIN_DEPT", "Admin (Département / Structure)"),
-        ("ADJOINT", "Adjoint (Délégué)"),
-        ("MEMBRE", "Membre / Fidèle"),
+        ("SUPER_SUPER_ADMIN", "Supervision Mondiale"),
+        ("SUPER_ADMIN", "Direction d'Église"),
+        ("ADMIN_DEPT", "Responsable"),
+        ("ADJOINT", "Délégué"),
+        ("MEMBRE", "Membre"),
     ]
 
     # 2. Fonctions Ecclésiales (Distinctes du rôle technique)
