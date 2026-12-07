@@ -1,9 +1,10 @@
-import { apiClient } from "@/lib/apiClient";
+import { apiClient, clearApiCache } from "@/lib/apiClient";
 import { CurrentUser } from "@/types/auth.types";
 
 export const authService = {
   async login(username: string, password: string): Promise<string> {
     try {
+      clearApiCache();
       const response = await apiClient.post("/auth/jwt/create/", {
         username,
         password,
@@ -84,6 +85,7 @@ export const authService = {
   },
 
   logout() {
+    clearApiCache();
     if (typeof window !== "undefined") {
       localStorage.removeItem("accessToken");
       localStorage.removeItem("refreshToken");

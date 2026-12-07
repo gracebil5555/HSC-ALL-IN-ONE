@@ -93,8 +93,10 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
 
-      const user = await authService.getCurrentUser();
-      const campusList = await campusesService.getCampuses();
+      const [user, campusList] = await Promise.all([
+        authService.getCurrentUser(),
+        campusesService.getCampuses(),
+      ]);
       setCurrentUser(user);
       setCampuses(campusList);
       setInterventionMode(null);

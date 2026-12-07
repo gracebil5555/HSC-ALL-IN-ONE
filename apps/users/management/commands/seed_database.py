@@ -261,6 +261,66 @@ class Command(BaseCommand):
                 "role": "ADMIN_DEPT",
                 "dept_code": "ACCUEIL",
             },
+            {
+                "username": "secretariat.mpita",
+                "first_name": "Responsable",
+                "last_name": "Secrétariat",
+                "email": "secretariat.mpita@hsc-eglise.org",
+                "title": "Secrétaire",
+                "ecclesial_function": "RESPONSABLE",
+                "role": "ADMIN_DEPT",
+                "dept_code": "SECRETARIAT",
+            },
+            {
+                "username": "social.mpita",
+                "first_name": "Responsable",
+                "last_name": "Social & Entraide",
+                "email": "social.mpita@hsc-eglise.org",
+                "title": "Diacre",
+                "ecclesial_function": "DIACRE",
+                "role": "ADMIN_DEPT",
+                "dept_code": "SOCIAL",
+            },
+            {
+                "username": "cellco.mpita",
+                "first_name": "Responsable",
+                "last_name": "Cellco GDC",
+                "email": "cellco.mpita@hsc-eglise.org",
+                "title": "Berger",
+                "ecclesial_function": "BERGER",
+                "role": "ADMIN_DEPT",
+                "dept_code": "GDC",
+            },
+            {
+                "username": "communication.mpita",
+                "first_name": "Responsable",
+                "last_name": "Communication",
+                "email": "communication.mpita@hsc-eglise.org",
+                "title": "Responsable",
+                "ecclesial_function": "RESPONSABLE",
+                "role": "ADMIN_DEPT",
+                "dept_code": "COMMUNICATION",
+            },
+            {
+                "username": "evangelisation.mpita",
+                "first_name": "Responsable",
+                "last_name": "Évangélisation",
+                "email": "evangelisation.mpita@hsc-eglise.org",
+                "title": "Évangéliste",
+                "ecclesial_function": "EVANGELISTE",
+                "role": "ADMIN_DEPT",
+                "dept_code": "EVANGELISATION",
+            },
+            {
+                "username": "jeunesse.mpita",
+                "first_name": "Responsable",
+                "last_name": "Jeunesse",
+                "email": "jeunesse.mpita@hsc-eglise.org",
+                "title": "Responsable",
+                "ecclesial_function": "RESPONSABLE",
+                "role": "ADMIN_DEPT",
+                "dept_code": "JEUNESSE",
+            },
         ]
 
         dept_admins_by_code = {}
@@ -273,6 +333,10 @@ class Command(BaseCommand):
             u.set_password("Password123!")
             u.save()
             dept_admins_by_code[dept_code] = u
+
+        # Associer également le responsable Cellco au code BRIGADE
+        if "GDC" in dept_admins_by_code:
+            dept_admins_by_code["BRIGADE"] = dept_admins_by_code["GDC"]
 
         # Adjoint de l'Église Mère (Pasteur Chancel NIATI)
         pastor_chancel = self._users_cache.get("chancel.niati")
@@ -315,6 +379,52 @@ class Command(BaseCommand):
                 dept.save(update_fields=["admin"])
             if created:
                 self.stdout.write(f"  [Créé] Département Mpita : {dept.name}")
+
+        # Cellco / GDC de démonstration + Compte Membre lié pour tester les 2 PWA mobiles
+        from apps.members.models import Brigade, Member
+        cellco_leader = dept_admins_by_code.get("GDC")
+        cellco_unit, _ = Brigade.objects.get_or_create(
+            campus=mpita,
+            name="Cellco Mpita Centre",
+            defaults={
+                "neighborhood": "Mpita · Pointe-Noire",
+                "leader": cellco_leader,
+                "is_active": True,
+            },
+        )
+        if cellco_leader and not cellco_unit.leader_id:
+            cellco_unit.leader = cellco_leader
+            cellco_unit.save(update_fields=["leader"])
+
+        membre_user, _ = User.objects.get_or_create(
+            username="membre.mpita",
+            defaults={
+                "first_name": "Membre",
+                "last_name": "HSC Mpita",
+                "email": "membre.mpita@hsc-eglise.org",
+                "title": "Frère",
+                "ecclesial_function": "MEMBRE",
+                "role": "MEMBRE",
+            },
+        )
+        membre_user.campus = mpita
+        membre_user.role = "MEMBRE"
+        membre_user.set_password("Password123!")
+        membre_user.save()
+
+        Member.objects.get_or_create(
+            user=membre_user,
+            defaults={
+                "campus": mpita,
+                "first_name": "Membre",
+                "last_name": "HSC Mpita",
+                "phone": "+242060000001",
+                "email": "membre.mpita@hsc-eglise.org",
+                "status": "ACTIF",
+                "ecclesial_function": "MEMBRE",
+                "brigade": cellco_unit,
+            },
+        )
 
     def _seed_registers(self):
         from apps.campuses.models import Campus

@@ -1168,17 +1168,19 @@ export default function DashboardPage() {
   const loadDashboardData = async () => {
     setIsLoading(true);
     try {
-      const canFetchPatrimoine = isSuperSuperAdmin || isSuperAdmin || isPatrimoineDept;
-      const canFetchTransactions = isSuperSuperAdmin || isSuperAdmin || isFinanceDept;
-      const canFetchMembersAndAlerts = !isStrictlyFinanceOrPatrimoine;
-
-      const canFetchUsers = isSuperSuperAdmin || isSuperAdmin;
+      // Ne charger que les données réellement affichées pour le rôle actif
+      const needMembers = !isStrictlyFinanceOrPatrimoine && !isAdjoint;
+      const needVouchers = isSuperSuperAdmin || isSuperAdmin || isFinanceDept || isAdminDept;
+      const needAssets = isSuperSuperAdmin || isSuperAdmin || isPatrimoineDept;
+      const needStocks = isPatrimoineDept;
+      const needTransactions = isSuperAdmin || isFinanceDept;
+      const needAlerts = !isStrictlyFinanceOrPatrimoine && !isAdjoint;
+      const needBrigades = isSuperAdmin;
+      const needDepartments = isSuperAdmin;
 
       const [
         membersData,
         vouchersData,
-        usersData,
-        catalogData,
         assetsData,
         stocksData,
         transactionsData,
@@ -1186,21 +1188,17 @@ export default function DashboardPage() {
         brigadesData,
         departmentsData,
       ] = await Promise.all([
-        canFetchMembersAndAlerts ? membersService.getMembers(currentCampusId) : Promise.resolve([]),
-        financesService.getVouchers(currentCampusId),
-        canFetchUsers ? usersService.getUsers(currentCampusId) : Promise.resolve([]),
-        departmentsService.getCatalog(),
-        canFetchPatrimoine ? patrimoineService.getAssets(currentCampusId) : Promise.resolve([]),
-        canFetchPatrimoine ? patrimoineService.getStocks(currentCampusId) : Promise.resolve([]),
-        canFetchTransactions ? financesService.getJournalEntries(currentCampusId) : Promise.resolve([]),
-        canFetchMembersAndAlerts ? membersService.getAlerts(currentCampusId) : Promise.resolve([]),
-        canFetchMembersAndAlerts ? membersService.getBrigades(currentCampusId) : Promise.resolve([]),
-        departmentsService.getDepartments(currentCampusId),
+        needMembers ? membersService.getMembers(currentCampusId) : Promise.resolve([]),
+        needVouchers ? financesService.getVouchers(currentCampusId) : Promise.resolve([]),
+        needAssets ? patrimoineService.getAssets(currentCampusId) : Promise.resolve([]),
+        needStocks ? patrimoineService.getStocks(currentCampusId) : Promise.resolve([]),
+        needTransactions ? financesService.getJournalEntries(currentCampusId) : Promise.resolve([]),
+        needAlerts ? membersService.getAlerts(currentCampusId) : Promise.resolve([]),
+        needBrigades ? membersService.getBrigades(currentCampusId) : Promise.resolve([]),
+        needDepartments ? departmentsService.getDepartments(currentCampusId) : Promise.resolve([]),
       ]);
       setMembers(Array.isArray(membersData) ? membersData : []);
       setVouchers(Array.isArray(vouchersData) ? vouchersData : []);
-      setUsersList(Array.isArray(usersData) ? usersData : []);
-      setCatalogList(Array.isArray(catalogData) ? catalogData : []);
       setAssets(Array.isArray(assetsData) ? assetsData : []);
       setStocks(Array.isArray(stocksData) ? stocksData : []);
       setTransactions(Array.isArray(transactionsData) ? transactionsData : []);
@@ -1218,6 +1216,21 @@ export default function DashboardPage() {
     if (isAuthLoading || !currentUser) return;
     loadDashboardData();
   }, [currentCampusId, currentUser?.id, isAuthLoading]);
+
+  // Chargement à la demande des listes uniquement à l'ouverture des modales de gouvernance
+  useEffect(() => {
+    if (!currentUser) return;
+    if ((isExtensionModalOpen || isDeptModalOpen || isDeputyModalOpen) && usersList.length === 0) {
+      usersService.getUsers(currentCampusId).then((data) => {
+        setUsersList(Array.isArray(data) ? data : []);
+      }).catch(() => {});
+    }
+    if (isDeptModalOpen && catalogList.length === 0) {
+      departmentsService.getCatalog().then((data) => {
+        setCatalogList(Array.isArray(data) ? data : []);
+      }).catch(() => {});
+    }
+  }, [isExtensionModalOpen, isDeptModalOpen, isDeputyModalOpen, currentCampusId, currentUser]);
 
   // Handler Création d'Extension (Super Super Admin)
   const handleCreateExtension = async (e: React.FormEvent) => {
