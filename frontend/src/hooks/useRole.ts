@@ -1,12 +1,6 @@
 /**
  * useRole — hook centralisé pour les vérifications de rôle RBAC, périmètre
- * et délégation d'adjoint côté frontend (Sections 4 à 11, 15, 20).
- *
- * Hiérarchie à 3 niveaux + Adjoint à chaque niveau :
- *   1. Global    : SUPER_SUPER_ADMIN (+ son Adjoint)
- *   2. Église    : SUPER_ADMIN       (+ son Adjoint)
- *   3. Structure : ADMIN_DEPT        (+ son Adjoint)
- *   4. Membre    : MEMBRE
+ * et délégation stricte par département côté frontend (Sections 4 à 11, 15, 20).
  */
 import { useTenant } from "@/context/TenantContext";
 import type { UserRole, GranularPermissionKey } from "@/types/auth.types";
@@ -25,7 +19,7 @@ export function useRole() {
     ? currentUser.delegated_permissions
     : [];
 
-  // ── Niveaux directs et effectifs (incluant l'héritage de périmètre pour l'Adjoint) ──
+  // ── Niveaux directs et effectifs ────────────────────────────────────────────
   const isSuperSuperAdmin = effectiveRole === "SUPER_SUPER_ADMIN";
   const isSuperAdmin = effectiveRole === "SUPER_ADMIN";
   const isSuperAdminOrAbove = isSuperSuperAdmin || isSuperAdmin;
@@ -36,10 +30,8 @@ export function useRole() {
   const isMembre = role === "MEMBRE" && !isDeputyAccount;
 
   // ── Vérification des permissions granulaires (Section 15) ───────────────────
-  // Clés officielles : 'voir' | 'creer' | 'modifier' | 'valider' | 'supprimer' | 'exporter' | 'administrer'
   const hasPermission = (perm: GranularPermissionKey | string): boolean => {
     if (!currentUser) return false;
-    // Un titulaire (non-adjoint) possède toutes les permissions sur son propre périmètre
     if (!isDeputyAccount && isAdminOrAbove) {
       return true;
     }
@@ -47,7 +39,7 @@ export function useRole() {
     return delegated.includes(perm);
   };
 
-  // ── Résolution des Départements gérés par l'Admin Dept / Adjoint (Sections 8 & 9) ──
+  // ── Résolution stricte des Départements gérés par l'Admin Dept / Adjoint ────
   const rawCodes = Array.isArray(currentUser?.department_codes)
     ? currentUser.department_codes
     : [];
@@ -56,59 +48,68 @@ export function useRole() {
     : [])
     .map((d) => (d?.code || "").toUpperCase())
     .filter(Boolean);
-  const titleLower = (currentUser?.title || "").toLowerCase();
 
   const resolvedDeptCodes = new Set<string>([
     ...rawCodes.map((c) => (c || "").toUpperCase()),
     ...deptCodesFromList,
   ]);
+
+  // Fallback par mots-clés UNIQUEMENT si aucun département n'est lié en base
   if (resolvedDeptCodes.size === 0 && isAdminDept) {
+    const titleLower = (currentUser?.title || "").toLowerCase();
     if (titleLower.includes("caisse") || titleLower.includes("financ") || titleLower.includes("trésor")) {
       resolvedDeptCodes.add("FINANCES");
     }
     if (titleLower.includes("patrimoine") || titleLower.includes("logist") || titleLower.includes("stock")) {
       resolvedDeptCodes.add("PATRIMOINE");
     }
-    if (titleLower.includes("chorale") || titleLower.includes("louange") || titleLower.includes("musique")) {
+    if (titleLower.includes("chorale") || titleLower.includes("louange") || titleLower.includes("musique") || titleLower.includes("chant")) {
       resolvedDeptCodes.add("CHORALE");
     }
     if (titleLower.includes("accueil") || titleLower.includes("protocole")) {
       resolvedDeptCodes.add("ACCUEIL");
     }
-    if (titleLower.includes("social") || titleLower.includes("diacon")) {
+    if (titleLower.includes("social") || titleLower.includes("entraide")) {
       resolvedDeptCodes.add("SOCIAL");
     }
     if (titleLower.includes("secrétariat") || titleLower.includes("secretariat")) {
       resolvedDeptCodes.add("SECRETARIAT");
     }
-    if (titleLower.includes("brigade") || titleLower.includes("gdc") || titleLower.includes("berger")) {
+    if (titleLower.includes("brigade") || titleLower.includes("gdc") || titleLower.includes("cellco")) {
       resolvedDeptCodes.add("BRIGADE");
     }
+    if (titleLower.includes("jeunesse")) {
+      resolvedDeptCodes.add("JEUNESSE");
+    }
+    if (titleLower.includes("communication") || titleLower.includes("média")) {
+      resolvedDeptCodes.add("COMMUNICATION");
+    }
+    if (titleLower.includes("évangélisation") || titleLower.includes("evangelisation")) {
+      resolvedDeptCodes.add("EVANGELISATION");
+    }
   }
+
   const departmentCodes = Array.from(resolvedDeptCodes);
 
+  // Flags isolés par département (zéro confusion entre départements)
   const isFinanceDept = departmentCodes.includes("FINANCES");
   const isPatrimoineDept = departmentCodes.includes("PATRIMOINE");
   const isChoraleDept = departmentCodes.includes("CHORALE");
-  const isAccueilSocialSecDept = departmentCodes.some((c) =>
-    ["ACCUEIL", "SOCIAL", "SECRETARIAT", "EVANGELISATION", "JEUNESSE", "COMMUNICATION"].includes(c)
-  );
-  const isBrigadeDept =
-    departmentCodes.some((c) => ["BRIGADE", "GDC"].includes(c)) ||
-    currentUser?.ecclesial_function === "BERGER";
+  const isSocialDept = departmentCodes.includes("SOCIAL");
+  const isAccueilDept = departmentCodes.includes("ACCUEIL");
+  const isSecretariatDept = departmentCodes.includes("SECRETARIAT");
+  const isCommunicationDept = departmentCodes.includes("COMMUNICATION");
+  const isJeunesseDept = departmentCodes.includes("JEUNESSE");
+  const isEvangelisationDept = departmentCodes.includes("EVANGELISATION");
+  const isBrigadeDept = departmentCodes.some((c) => ["BRIGADE", "GDC"].includes(c));
 
-  // Si un Admin Dept gère uniquement Finance ou uniquement Patrimoine, il ne doit pas voir les autres départements (Section 20)
-  const isStrictlyFinanceOrPatrimoine =
-    isAdminDept &&
-    (isFinanceDept || isPatrimoineDept) &&
-    !isChoraleDept &&
-    !isAccueilSocialSecDept &&
-    !isBrigadeDept;
+  // Compatibilité pour les zones Accueil/Secrétariat/Social
+  const isAccueilSocialSecDept = isAccueilDept || isSocialDept || isSecretariatDept;
 
   // ── Scope vue ───────────────────────────────────────────────────────────────
   const hasGlobalScope = isSuperSuperAdmin;
 
-  // ── Permissions fonctionnelles par module (Sections 9, 10, 11, 15, 20) ──────
+  // ── Permissions fonctionnelles strictes par département ─────────────────────
   const canCreateExtension =
     isSuperSuperAdmin && (!isDeputyAccount || hasPermission("creer") || hasPermission("administrer"));
 
@@ -118,14 +119,29 @@ export function useRole() {
   const canAssignDeputy =
     !isDeputyAccount && (isSuperSuperAdmin || isSuperAdmin || isAdminDept);
 
+  // Membres : uniquement pour les départements qui gèrent des personnes (jamais Finances ni Patrimoine)
   const canViewMembers =
-    (isSuperAdminOrAbove || (isAdminDept && !isStrictlyFinanceOrPatrimoine)) &&
+    (isSuperAdminOrAbove ||
+      isAccueilDept ||
+      isSecretariatDept ||
+      isSocialDept ||
+      isBrigadeDept ||
+      isChoraleDept ||
+      isJeunesseDept ||
+      isEvangelisationDept) &&
     hasPermission("voir");
 
   const canManageMembers =
-    (isSuperAdminOrAbove || (isAdminDept && !isStrictlyFinanceOrPatrimoine)) &&
+    (isSuperAdminOrAbove ||
+      isAccueilDept ||
+      isSecretariatDept ||
+      isBrigadeDept ||
+      isChoraleDept ||
+      isJeunesseDept ||
+      isEvangelisationDept) &&
     (hasPermission("creer") || hasPermission("modifier"));
 
+  // Finances : strictement Finances + Direction
   const canViewFinances =
     (isSuperAdminOrAbove || isFinanceDept) && hasPermission("voir");
 
@@ -139,6 +155,7 @@ export function useRole() {
   const canDisburseVouchers =
     (isSuperAdminOrAbove || isFinanceDept) && hasPermission("valider");
 
+  // Patrimoine : strictement Patrimoine + Direction
   const canViewPatrimoine =
     (isSuperAdminOrAbove || isPatrimoineDept) && hasPermission("voir");
 
@@ -146,16 +163,34 @@ export function useRole() {
     (isSuperAdminOrAbove || isPatrimoineDept) &&
     (hasPermission("creer") || hasPermission("modifier"));
 
+  // Cellco / Brigades : strictement Cellco/GDC + Direction (et Accueil/Secrétariat pour l'affectation)
   const canViewBrigades =
-    (isSuperAdminOrAbove || isBrigadeDept || isAccueilSocialSecDept) && hasPermission("voir");
+    (isSuperAdminOrAbove || isBrigadeDept || isAccueilDept || isSecretariatDept) &&
+    hasPermission("voir");
+
+  // Assimilation : Accueil, Secrétariat, Évangélisation, Direction
+  const canViewAssimilation =
+    (isSuperAdminOrAbove || isAccueilDept || isSecretariatDept || isEvangelisationDept) &&
+    hasPermission("voir");
+
+  // Transferts inter-églises : Secrétariat, Accueil, Direction
+  const canViewTransfers =
+    (isSuperAdminOrAbove || isSecretariatDept || isAccueilDept) && hasPermission("voir");
+
+  // Alertes pastorales & cas sociaux : Social, Cellco/GDC, Accueil, Secrétariat, Direction (jamais Finances/Patrimoine/Chorale)
+  const canViewAlerts =
+    (isSuperAdminOrAbove || isSocialDept || isBrigadeDept || isAccueilDept || isSecretariatDept) &&
+    hasPermission("voir");
+
+  // Communications (SMS / WhatsApp / Email) : Communication, Secrétariat, Accueil, Direction
+  const canViewCommunications =
+    (isSuperAdminOrAbove || isCommunicationDept || isSecretariatDept || isAccueilDept) &&
+    hasPermission("voir");
 
   const canViewNetworkReports = isSuperSuperAdmin && hasPermission("voir");
   const canViewCampusReports = isSuperAdminOrAbove && hasPermission("voir");
   const canManageUsers =
     isSuperAdminOrAbove && (hasPermission("creer") || hasPermission("administrer"));
-  const canViewAlerts =
-    (isSuperAdminOrAbove || (isAdminDept && !isStrictlyFinanceOrPatrimoine)) &&
-    hasPermission("voir");
 
   return {
     role,
@@ -170,11 +205,17 @@ export function useRole() {
     isAdjoint,
     isAdjointOrAbove,
     isMembre,
-    // Départements spécifiques
+    // Départements spécifiques (strictement isolés)
     departmentCodes,
     isFinanceDept,
     isPatrimoineDept,
     isChoraleDept,
+    isSocialDept,
+    isAccueilDept,
+    isSecretariatDept,
+    isCommunicationDept,
+    isJeunesseDept,
+    isEvangelisationDept,
     isAccueilSocialSecDept,
     isBrigadeDept,
     // Scope
@@ -192,10 +233,13 @@ export function useRole() {
     canViewPatrimoine,
     canManagePatrimoine,
     canViewBrigades,
+    canViewAssimilation,
+    canViewTransfers,
+    canViewAlerts,
+    canViewCommunications,
     canViewNetworkReports,
     canViewCampusReports,
     canManageUsers,
-    canViewAlerts,
     hasPermission,
   };
 }

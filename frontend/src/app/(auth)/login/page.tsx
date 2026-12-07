@@ -5,11 +5,128 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTenant } from "@/context/TenantContext";
 import { authService } from "@/services/auth.service";
-import { Eye, EyeOff, Lock, Mail, AlertCircle, ShieldCheck, UserCheck } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  AlertCircle,
+  ShieldCheck,
+  UserCheck,
+  ChevronDown,
+  Wallet,
+  Boxes,
+  Music,
+  HeartHandshake,
+  FileText,
+  Heart,
+  Radio,
+  Compass,
+  Sparkles,
+  Users,
+  Smartphone,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Input";
 
 import { getDefaultAppRoute } from "@/types/auth.types";
+
+const OTHER_DEMO_ACCOUNTS = [
+  {
+    group: "Départements · Mpita (Église Mère)",
+    items: [
+      {
+        label: "Finances & Trésorerie",
+        subtitle: "Diaconesse Grace MAVOUNGOU · Caisse & Journal",
+        username: "grace.mavoungou",
+        icon: Wallet,
+        color: "text-amber-600 dark:text-amber-400",
+      },
+      {
+        label: "Patrimoine & Logistique",
+        subtitle: "Responsable Mireille OKA · Actifs, Stocks & Inventaires",
+        username: "mireille.oka",
+        icon: Boxes,
+        color: "text-sky-600 dark:text-sky-400",
+      },
+      {
+        label: "Chorale & Chantres",
+        subtitle: "Bergère Géraldine MOUKALA · Chantres & Répétitions",
+        username: "geraldine.louange",
+        icon: Music,
+        color: "text-purple-600 dark:text-purple-400",
+      },
+      {
+        label: "Accueil & Protocole",
+        subtitle: "Frère David MABIALA · Nouveaux venus & Assimilation",
+        username: "david.accueil",
+        icon: HeartHandshake,
+        color: "text-teal-600 dark:text-teal-400",
+      },
+      {
+        label: "Secrétariat & Administration",
+        subtitle: "Responsable Secrétariat · Registres & Suivi",
+        username: "secretariat.mpita",
+        icon: FileText,
+        color: "text-slate-600 dark:text-slate-300",
+      },
+      {
+        label: "Social & Entraide",
+        subtitle: "Responsable Social · Alertes & Assistance",
+        username: "social.mpita",
+        icon: Heart,
+        color: "text-rose-600 dark:text-rose-400",
+      },
+      {
+        label: "Communication & Médias",
+        subtitle: "Responsable Communication · SMS, WhatsApp & Mailing",
+        username: "communication.mpita",
+        icon: Radio,
+        color: "text-indigo-600 dark:text-indigo-400",
+      },
+      {
+        label: "Évangélisation & Missions",
+        subtitle: "Responsable Évangélisation · Suivi âmes & Missions",
+        username: "evangelisation.mpita",
+        icon: Compass,
+        color: "text-orange-600 dark:text-orange-400",
+      },
+      {
+        label: "Ministère de la Jeunesse",
+        subtitle: "Responsable Jeunesse · Activités & Membres",
+        username: "jeunesse.mpita",
+        icon: Sparkles,
+        color: "text-pink-600 dark:text-pink-400",
+      },
+      {
+        label: "Délégué Direction d'Église",
+        subtitle: "Ancien Jean BOUESSO · Adjoint Pasteur Chancel",
+        username: "jean.bouesso",
+        icon: Users,
+        color: "text-emerald-600 dark:text-emerald-400",
+      },
+    ],
+  },
+  {
+    group: "Applications Mobiles (PWA)",
+    items: [
+      {
+        label: "Cellco · GDC (App Mobile)",
+        subtitle: "Responsable Cellco Mpita Centre · Pointage & Urgences",
+        username: "cellco.mpita",
+        icon: Smartphone,
+        color: "text-indigo-600 dark:text-indigo-400",
+      },
+      {
+        label: "Membre Fidèle (App Mobile)",
+        subtitle: "Membre HSC Mpita · Carte QR, Annuaire CV & Actus",
+        username: "membre.mpita",
+        icon: Smartphone,
+        color: "text-emerald-600 dark:text-emerald-400",
+      },
+    ],
+  },
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,6 +135,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showOtherAccounts, setShowOtherAccounts] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -40,7 +158,9 @@ export default function LoginPage() {
       router.replace(getDefaultAppRoute(user));
     } catch (err: any) {
       console.error("Login failed:", err);
-      const serverMsg = err?.response?.data?.detail || "Identifiants incorrects ou serveur indisponible. Veuillez vérifier vos accès.";
+      const serverMsg =
+        err?.response?.data?.detail ||
+        "Identifiants incorrects ou serveur indisponible. Veuillez vérifier vos accès.";
       setErrorMsg(serverMsg);
     } finally {
       setIsLoading(false);
@@ -51,6 +171,7 @@ export default function LoginPage() {
     setEmail(identifiant);
     setPassword(mdp);
     setErrorMsg("");
+    setShowOtherAccounts(false);
   };
 
   return (
@@ -172,8 +293,12 @@ export default function LoginPage() {
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />
               <div>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 block">Apôtre Roland ELENGA</span>
-                <span className="text-[11px] text-gray-400">Supervision Mondiale · Réseau Global</span>
+                <span className="font-semibold text-gray-800 dark:text-gray-200 block">
+                  Apôtre Roland ELENGA
+                </span>
+                <span className="text-[11px] text-gray-400">
+                  Supervision Mondiale · Réseau Global
+                </span>
               </div>
             </div>
             <span className="text-[11px] font-mono text-gray-400 group-hover:text-brand-600 dark:group-hover:text-brand-400">
@@ -189,14 +314,74 @@ export default function LoginPage() {
             <div className="flex items-center gap-2">
               <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <div>
-                <span className="font-semibold text-gray-800 dark:text-gray-200 block">Pasteur Chancel NIATI</span>
-                <span className="text-[11px] text-gray-400">Direction d&apos;Église · Mpita (Église Mère)</span>
+                <span className="font-semibold text-gray-800 dark:text-gray-200 block">
+                  Pasteur Chancel NIATI
+                </span>
+                <span className="text-[11px] text-gray-400">
+                  Direction d&apos;Église · Mpita (Église Mère)
+                </span>
               </div>
             </div>
             <span className="text-[11px] font-mono text-gray-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
               Password123!
             </span>
           </button>
+
+          {/* Menu déroulant caché pour les autres départements et apps mobiles */}
+          <div className="mt-1">
+            <button
+              type="button"
+              onClick={() => setShowOtherAccounts((prev) => !prev)}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-dashed border-gray-300 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-300 hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+            >
+              <span>Autres comptes préconfigurés (Départements &amp; Apps Mobiles)</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  showOtherAccounts ? "rotate-180 text-brand-600" : "text-gray-400"
+                }`}
+              />
+            </button>
+
+            {showOtherAccounts && (
+              <div className="mt-2 max-h-72 overflow-y-auto pr-1 space-y-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900/60 p-2.5">
+                {OTHER_DEMO_ACCOUNTS.map((section) => (
+                  <div key={section.group}>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 px-1 mb-1.5">
+                      {section.group}
+                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      {section.items.map((acc) => {
+                        const Icon = acc.icon;
+                        return (
+                          <button
+                            key={acc.username}
+                            type="button"
+                            onClick={() => selectAccount(acc.username, "Password123!")}
+                            className="w-full text-left p-2 rounded-lg bg-white dark:bg-gray-800/80 border border-gray-200/80 dark:border-gray-700/80 hover:border-brand-500 dark:hover:border-brand-500 hover:bg-brand-50/40 dark:hover:bg-brand-500/10 transition-all text-xs flex items-center justify-between gap-2 group"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Icon className={`w-4 h-4 shrink-0 ${acc.color}`} />
+                              <div className="min-w-0">
+                                <span className="font-semibold text-gray-800 dark:text-gray-200 block truncate">
+                                  {acc.label}
+                                </span>
+                                <span className="text-[10px] text-gray-400 block truncate">
+                                  {acc.subtitle}
+                                </span>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-mono text-gray-400 shrink-0 group-hover:text-brand-600 dark:group-hover:text-brand-400">
+                              {acc.username}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

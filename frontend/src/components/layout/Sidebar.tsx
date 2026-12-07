@@ -48,25 +48,26 @@ export const Sidebar: React.FC = () => {
     isSuperSuperAdmin,
     isSuperAdmin,
     isSuperAdminOrAbove,
-    isAdminDept,
     canViewMembers,
     canViewBrigades,
     canViewFinances,
     canViewPatrimoine,
     canViewAlerts,
+    canViewAssimilation,
+    canViewTransfers,
+    canViewCommunications,
     isFinanceDept,
     isPatrimoineDept,
     isChoraleDept,
-    isAccueilSocialSecDept,
+    isSocialDept,
+    isAccueilDept,
+    isSecretariatDept,
+    isCommunicationDept,
+    isJeunesseDept,
+    isEvangelisationDept,
     isBrigadeDept,
-    departmentCodes,
     hasPermission,
   } = useRole();
-
-  const canViewCommunications =
-    (isSuperAdminOrAbove ||
-      departmentCodes.some((c) => ["ACCUEIL", "SECRETARIAT", "COMMUNICATION"].includes(c))) &&
-    hasPermission("voir");
 
   const pathname = usePathname();
   const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
@@ -83,16 +84,55 @@ export const Sidebar: React.FC = () => {
   // affichés au Super-Super Admin / Super Admin QUE lorsqu'ils activent le Mode Intervention.
   const isIntervening = Boolean(interventionMode);
 
+  // Libellé du tableau de bord adapté au département actif
+  const deptDashboardLabel = isFinanceDept
+    ? "Dashboard Finances"
+    : isPatrimoineDept
+    ? "Dashboard Patrimoine"
+    : isChoraleDept
+    ? "Dashboard Chorale"
+    : isSocialDept
+    ? "Dashboard Social"
+    : isBrigadeDept
+    ? "Dashboard Cellco / GDC"
+    : isJeunesseDept
+    ? "Dashboard Jeunesse"
+    : isAccueilDept
+    ? "Dashboard Accueil"
+    : isSecretariatDept
+    ? "Dashboard Secrétariat"
+    : isCommunicationDept
+    ? "Dashboard Communication"
+    : isEvangelisationDept
+    ? "Dashboard Évangélisation"
+    : "Dashboard";
+
+  const deptSectionTitle = isFinanceDept
+    ? "Département Finances & Caisse"
+    : isPatrimoineDept
+    ? "Département Patrimoine & Stocks"
+    : isChoraleDept
+    ? "Chorale, Chantres & Répertoire"
+    : isSocialDept
+    ? "Service Social & Entraide"
+    : isBrigadeDept
+    ? "Cellco · Cellules Connectées"
+    : isJeunesseDept
+    ? "Ministère de la Jeunesse"
+    : isCommunicationDept
+    ? "Communication & Médias"
+    : "Espace Département";
+
   const allMenuGroups: MenuGroup[] = [
     {
       title: isSSA
         ? "Pilotage & Réseau Mondial"
         : isSuperAdmin
         ? "Pilotage Église Locale"
-        : "Gouvernance & Fidèles",
+        : deptSectionTitle,
       items: [
         {
-          name: isSSA ? "Dashboard Réseau" : isSuperAdmin ? "Dashboard Église" : "Dashboard",
+          name: isSSA ? "Dashboard Réseau" : isSuperAdmin ? "Dashboard Église" : deptDashboardLabel,
           path: "/dashboard",
           icon: <LayoutDashboard className="w-5 h-5" />,
           visible: true,
@@ -102,7 +142,7 @@ export const Sidebar: React.FC = () => {
           path: "/departments",
           icon: <Layers className="w-5 h-5" />,
           badge: isSSA ? "Catalogue" : "Église",
-          visible: isSuperAdminOrAbove || isAdminDept,
+          visible: isSuperAdminOrAbove,
         },
         {
           name: "Utilisateurs & Rôles",
@@ -112,24 +152,27 @@ export const Sidebar: React.FC = () => {
           visible: isSuperAdminOrAbove,
         },
         {
-          name: "Membres & Fidèles",
+          name: isChoraleDept
+            ? "Chantres & Musiciens"
+            : isJeunesseDept
+            ? "Membres Jeunesse"
+            : "Membres & Fidèles",
           path: "/members",
           icon: <Users className="w-5 h-5" />,
-          // Pour SSA/SA : accessible en mode suivi ou intervention (saisie déléguée à Accueil & Cellco)
           visible: canViewMembers,
         },
         {
           name: "Transferts Inter-Églises",
           path: "/members/transfers",
           icon: <ArrowLeftRight className="w-5 h-5" />,
-          visible: (isSuperAdminOrAbove || isAccueilSocialSecDept) && hasPermission("voir"),
+          visible: canViewTransfers,
         },
         {
           name: "Pipeline d'Assimilation",
           path: "/assimilation",
           icon: <GitMerge className="w-5 h-5" />,
           badge: "Kanban",
-          visible: isSuperAdminOrAbove || isAccueilSocialSecDept || isChoraleDept || isBrigadeDept,
+          visible: canViewAssimilation,
         },
         {
           name: "Cellco (Cellules Connectées)",
@@ -153,7 +196,6 @@ export const Sidebar: React.FC = () => {
           name: "Patrimoine & Actifs",
           path: "/patrimoine/assets",
           icon: <Boxes className="w-5 h-5" />,
-          // Visible directement pour le gestionnaire Patrimoine, ou en mode intervention/suivi
           visible: isPatrimoineDept || (canViewPatrimoine && (isIntervening || isSuperAdmin)),
         },
         {
@@ -181,18 +223,19 @@ export const Sidebar: React.FC = () => {
       ],
     },
     {
-      title: "Communauté & Pastorale",
+      title: isSocialDept ? "Cas Sociaux & Suivi" : "Communauté & Pastorale",
       items: [
         {
           name: "Annuaire Économique",
           path: "/directory",
           icon: <Briefcase className="w-5 h-5" />,
-          visible: true,
+          visible: isSuperAdminOrAbove || isCommunicationDept || isSecretariatDept || isAccueilDept,
         },
         {
-          name: "Alertes Pastorales",
+          name: isSocialDept ? "Cas Sociaux & Alertes" : "Alertes Pastorales",
           path: "/alerts",
           icon: <ShieldAlert className="w-5 h-5" />,
+          badge: isSocialDept ? "Validation" : undefined,
           visible: canViewAlerts,
         },
         {
@@ -205,8 +248,6 @@ export const Sidebar: React.FC = () => {
       ],
     },
     {
-      // Moteur IA (Voice & OCR) strictement réservé aux rôles opérationnels terrain (Cellco & Départements)
-      // — retiré par défaut du Super-Super Admin et du Super Admin !
       title: "Outils Terrain & IA",
       items: [
         {
@@ -221,7 +262,7 @@ export const Sidebar: React.FC = () => {
           path: "/ai/ocr-vision",
           icon: <ScanLine className="w-5 h-5" />,
           badge: "Scan",
-          visible: isAdminDept && !isFinanceDept && !isPatrimoineDept,
+          visible: isAccueilDept || isSecretariatDept || isJeunesseDept || isEvangelisationDept,
         },
       ],
     },

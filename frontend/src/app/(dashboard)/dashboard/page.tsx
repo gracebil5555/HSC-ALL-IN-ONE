@@ -574,12 +574,20 @@ function DeptAdminView({
   stocks,
   transactions,
   alerts,
+  brigades,
   departmentCodes,
   isLoading,
   currentUser,
   isFinanceDept,
   isPatrimoineDept,
   isChoraleDept,
+  isSocialDept,
+  isBrigadeDept,
+  isJeunesseDept,
+  isCommunicationDept,
+  isAccueilDept,
+  isSecretariatDept,
+  isEvangelisationDept,
   onOpenDeputyModal,
 }: {
   members: Member[];
@@ -588,12 +596,20 @@ function DeptAdminView({
   stocks: StockItem[];
   transactions: FinancialEntry[];
   alerts: any[];
+  brigades: any[];
   departmentCodes: string[];
   isLoading: boolean;
   currentUser: any;
   isFinanceDept: boolean;
   isPatrimoineDept: boolean;
   isChoraleDept: boolean;
+  isSocialDept: boolean;
+  isBrigadeDept: boolean;
+  isJeunesseDept: boolean;
+  isCommunicationDept: boolean;
+  isAccueilDept: boolean;
+  isSecretariatDept: boolean;
+  isEvangelisationDept: boolean;
   onOpenDeputyModal?: () => void;
 }) {
   const safeMembers = Array.isArray(members) ? members : [];
@@ -602,9 +618,10 @@ function DeptAdminView({
   const safeStocks = Array.isArray(stocks) ? stocks : [];
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const safeAlerts = Array.isArray(alerts) ? alerts : [];
+  const safeBrigades = Array.isArray(brigades) ? brigades : [];
   const safeDeptCodes = Array.isArray(departmentCodes) ? departmentCodes : [];
 
-  // 1. Mini-Dashboard Financier (Section 9 : Admin Finance)
+  // 1. Mini-Dashboard Financier (strictement Finances & Caisse)
   if (isFinanceDept) {
     const totalCredits = safeTransactions.filter((t) => t?.entry_type === "CREDIT").reduce((s, t) => s + Number(t?.amount || 0), 0);
     const totalDebits = safeTransactions.filter((t) => t?.entry_type === "DEBIT").reduce((s, t) => s + Number(t?.amount || 0), 0);
@@ -615,15 +632,15 @@ function DeptAdminView({
       <div className="space-y-6">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Card>
-            <span className="text-[11px] text-gray-500 block">Recettes (Crédits)</span>
+            <span className="text-[11px] text-gray-500 block">Recettes (Entrées)</span>
             <span className="text-lg font-bold text-success-600 block mt-0.5">+{totalCredits.toLocaleString("fr-FR")} F</span>
           </Card>
           <Card>
-            <span className="text-[11px] text-gray-500 block">Dépenses (Débits)</span>
+            <span className="text-[11px] text-gray-500 block">Dépenses (Sorties)</span>
             <span className="text-lg font-bold text-error-600 block mt-0.5">-{totalDebits.toLocaleString("fr-FR")} F</span>
           </Card>
           <Card>
-            <span className="text-[11px] text-gray-500 block">Solde Net</span>
+            <span className="text-[11px] text-gray-500 block">Solde de Caisse</span>
             <span className="text-lg font-bold text-brand-600 block mt-0.5">{balance.toLocaleString("fr-FR")} F</span>
           </Card>
           <Card>
@@ -635,8 +652,8 @@ function DeptAdminView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8">
           <ComponentCard
-            title="Mini-Dashboard Financier · Pièces de Caisse"
-            desc="Pilotage de la trésorerie et suivi des décaissements de l'Église (Section 9 & 12)"
+            title="Département Finances · Pièces de Caisse & Trésorerie"
+            desc="Enregistrement des entrées/sorties, petites caisses et suivi des validations pastorales"
             action={
               <Link href="/finances/vouchers">
                 <Button variant="default" size="sm">
@@ -709,14 +726,21 @@ function DeptAdminView({
                 href="/finances/vouchers"
                 className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between transition-colors"
               >
-                <span className="font-medium">Gérer les Pièces de Caisse</span>
+                <span className="font-medium">Pièces de Caisse & Décaissements</span>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </Link>
               <Link
                 href="/finances/journal"
                 className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between transition-colors"
               >
-                <span className="font-medium">Consulter le Journal Financier</span>
+                <span className="font-medium">Journal Financier (Entrées / Sorties)</span>
+                <ArrowRight className="w-4 h-4 text-gray-400" />
+              </Link>
+              <Link
+                href="/finances/governance"
+                className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between transition-colors"
+              >
+                <span className="font-medium">Taux de Change & Clôtures</span>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </Link>
               {onOpenDeputyModal && !currentUser?.is_deputy && (
@@ -737,7 +761,7 @@ function DeptAdminView({
     );
   }
 
-  // 2. Mini-Dashboard Patrimonial (Section 9 : Admin Patrimoine)
+  // 2. Mini-Dashboard Patrimoine (strictement Biens, Amortissements, Stocks & Inventaire)
   if (isPatrimoineDept) {
     const grossTotal = safeAssets.reduce((s, a) => s + Number(a?.purchase_price ?? a?.estimated_value ?? 0), 0);
     const vncTotal = safeAssets.reduce((s, a) => s + Number(a?.net_book_value ?? a?.estimated_value ?? 0), 0);
@@ -747,7 +771,7 @@ function DeptAdminView({
       <div className="space-y-6">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Card>
-            <span className="text-[11px] text-gray-500 block">Nombre d'Actifs</span>
+            <span className="text-[11px] text-gray-500 block">Biens & Actifs</span>
             <span className="text-lg font-bold text-gray-900 dark:text-white block mt-0.5">{safeAssets.length}</span>
           </Card>
           <Card>
@@ -759,7 +783,7 @@ function DeptAdminView({
             <span className="text-lg font-bold text-brand-600 block mt-0.5">{vncTotal.toLocaleString("fr-FR")} F</span>
           </Card>
           <Card>
-            <span className="text-[11px] text-gray-500 block">Alertes Stock</span>
+            <span className="text-[11px] text-gray-500 block">Alertes Stock Bas</span>
             <span className="text-lg font-bold text-error-600 block mt-0.5">{lowStockAlerts}</span>
           </Card>
         </div>
@@ -767,8 +791,8 @@ function DeptAdminView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8">
           <ComponentCard
-            title="Mini-Dashboard Patrimoine · Actifs & Amortissements"
-            desc="Suivi des immobilisations, amortissement linéaire et VNC (Section 9 & 13)"
+            title="Département Patrimoine · Actifs, Protection & Amortissements"
+            desc="Inventaire des biens de l'Église, suivi de l'état, amortissement linéaire et VNC"
             action={
               <Link href="/patrimoine/assets">
                 <Button variant="default" size="sm">
@@ -829,6 +853,13 @@ function DeptAdminView({
                 <span className="font-medium">Mouvements de Stocks</span>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </Link>
+              <Link
+                href="/patrimoine/inventories"
+                className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between"
+              >
+                <span className="font-medium">Inventaire Mensuel (Validation Pasteur)</span>
+                <ArrowRight className="w-4 h-4 text-gray-400" />
+              </Link>
               {onOpenDeputyModal && !currentUser?.is_deputy && (
                 <button
                   type="button"
@@ -847,64 +878,400 @@ function DeptAdminView({
     );
   }
 
-  // 3. Mini-Dashboard Chorale / Accueil / Social / Secrétariat / Structure (Section 9)
+  // 3. Mini-Dashboard Service Social & Entraide (Cas sociaux, dons & approbation pastorale)
+  if (isSocialDept) {
+    const openCases = safeAlerts.filter((a) => a?.status === "OPEN").length;
+    const inProgressCases = safeAlerts.filter((a) => a?.status === "IN_PROGRESS").length;
+    const resolvedCases = safeAlerts.filter((a) => a?.status === "RESOLVED").length;
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Card>
+            <span className="text-[11px] text-gray-500 block">Cas Sociaux Ouverts</span>
+            <span className="text-lg font-bold text-error-600 block mt-0.5">{openCases}</span>
+          </Card>
+          <Card>
+            <span className="text-[11px] text-gray-500 block">En Attente / En Traitement</span>
+            <span className="text-lg font-bold text-warning-600 block mt-0.5">{inProgressCases}</span>
+          </Card>
+          <Card>
+            <span className="text-[11px] text-gray-500 block">Cas Résolus & Assistés</span>
+            <span className="text-lg font-bold text-success-600 block mt-0.5">{resolvedCases}</span>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8">
+            <ComponentCard
+              title="Service Social · Cas Sociaux, Dons & Suivi d'Approbation Pastorale"
+              desc="Réception des alertes sociales, prise en charge et validation auprès du Pasteur"
+              action={
+                <Link href="/alerts">
+                  <Button variant="default" size="sm">
+                    Gérer les Cas Sociaux
+                  </Button>
+                </Link>
+              }
+            >
+              {isLoading ? (
+                <TableSkeleton rows={4} columns={4} />
+              ) : safeAlerts.length === 0 ? (
+                <EmptyState
+                  title="Aucun cas social en attente"
+                  description="Les alertes sociales, demandes d'assistance et suivis de dons apparaîtront ici."
+                />
+              ) : (
+                <TableContainer>
+                  <TableHead>
+                    <TableHeaderCell>Cas / Motif</TableHeaderCell>
+                    <TableHeaderCell>Membre concerné</TableHeaderCell>
+                    <TableHeaderCell>Statut</TableHeaderCell>
+                    <TableHeaderCell>Date</TableHeaderCell>
+                  </TableHead>
+                  <TableBody>
+                    {safeAlerts.slice(0, 8).map((a: any) => (
+                      <TableRow key={a.id}>
+                        <TableCell>
+                          <span className="font-semibold text-xs text-gray-900 dark:text-white block">{a.title}</span>
+                          <span className="text-[11px] text-gray-400 line-clamp-1">{a.description}</span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-xs text-gray-700 dark:text-gray-300">{a.member_name || "—"}</span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="light"
+                            color={a.status === "RESOLVED" ? "success" : a.status === "IN_PROGRESS" ? "warning" : "error"}
+                            size="sm"
+                          >
+                            {a.status === "RESOLVED" ? "Résolu" : a.status === "IN_PROGRESS" ? "En cours" : "Ouvert"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-xs text-gray-500">
+                            {a.created_at ? new Date(a.created_at).toLocaleDateString("fr-FR") : "—"}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </TableContainer>
+              )}
+            </ComponentCard>
+          </div>
+
+          <div className="lg:col-span-4 space-y-6">
+            <Card>
+              <h3 className="font-semibold text-sm text-gray-800 dark:text-white/90 mb-3">
+                Actions Service Social
+              </h3>
+              <div className="grid grid-cols-1 gap-2 text-xs">
+                <Link
+                  href="/alerts"
+                  className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between"
+                >
+                  <span className="font-medium">Traiter les Cas Sociaux & Alertes</span>
+                  <ArrowRight className="w-4 h-4 text-gray-400" />
+                </Link>
+                <Link
+                  href="/members"
+                  className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between"
+                >
+                  <span className="font-medium">Consulter les Membres Suivis</span>
+                  <ArrowRight className="w-4 h-4 text-gray-400" />
+                </Link>
+                {onOpenDeputyModal && !currentUser?.is_deputy && (
+                  <button
+                    type="button"
+                    onClick={onOpenDeputyModal}
+                    className="p-3 rounded-xl border border-brand-200 bg-brand-50/40 dark:border-brand-800 dark:bg-brand-500/10 flex items-center justify-between text-brand-700 dark:text-brand-300 font-semibold"
+                  >
+                    <span>+ Ajouter / Gérer mon Adjoint</span>
+                    <UserCheck className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. Mini-Dashboard Cellco / GDC (Cellules Connectées & Suivi de proximité)
+  if (isBrigadeDept) {
+    const activeCellcos = safeBrigades.filter((b) => b?.is_active !== false).length;
+    const openAlerts = safeAlerts.filter((a) => a?.status !== "RESOLVED").length;
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Card>
+            <span className="text-[11px] text-gray-500 block">Cellco / GDC Actives</span>
+            <span className="text-lg font-bold text-gray-900 dark:text-white block mt-0.5">{activeCellcos}</span>
+          </Card>
+          <Card>
+            <span className="text-[11px] text-gray-500 block">Membres Suivis</span>
+            <span className="text-lg font-bold text-brand-600 block mt-0.5">{safeMembers.length}</span>
+          </Card>
+          <Card>
+            <span className="text-[11px] text-gray-500 block">Urgences Signalées</span>
+            <span className="text-lg font-bold text-error-600 block mt-0.5">{openAlerts}</span>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8">
+            <ComponentCard
+              title="Cellco · Cellules Connectées & Pointage de Proximité"
+              desc="Suivi des cellules de quartier, pointage dominical et remontée d'urgences à la Direction"
+              action={
+                <Link href="/cellco-app">
+                  <Button variant="default" size="sm">
+                    Ouvrir App Mobile Cellco
+                  </Button>
+                </Link>
+              }
+            >
+              {isLoading ? (
+                <TableSkeleton rows={4} columns={3} />
+              ) : safeBrigades.length === 0 ? (
+                <EmptyState
+                  title="Aucune Cellco configurée"
+                  description="Les cellules connectées (GDC) de votre campus apparaîtront ici."
+                />
+              ) : (
+                <TableContainer>
+                  <TableHead>
+                    <TableHeaderCell>Cellco / GDC</TableHeaderCell>
+                    <TableHeaderCell>Quartier</TableHeaderCell>
+                    <TableHeaderCell>Statut</TableHeaderCell>
+                  </TableHead>
+                  <TableBody>
+                    {safeBrigades.slice(0, 8).map((b: any) => (
+                      <TableRow key={b.id}>
+                        <TableCell><span className="font-semibold text-xs">{b.name}</span></TableCell>
+                        <TableCell><span className="text-xs text-gray-500">{b.neighborhood || "—"}</span></TableCell>
+                        <TableCell>
+                          <Badge variant="light" color={b.is_active !== false ? "success" : "warning"} size="sm">
+                            {b.is_active !== false ? "Active" : "Inactive"}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </TableContainer>
+              )}
+            </ComponentCard>
+          </div>
+
+          <div className="lg:col-span-4 space-y-6">
+            <Card>
+              <h3 className="font-semibold text-sm text-gray-800 dark:text-white/90 mb-3">
+                Actions Cellco / GDC
+              </h3>
+              <div className="grid grid-cols-1 gap-2 text-xs">
+                <Link
+                  href="/cellco-app"
+                  className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/40 dark:border-indigo-800 dark:bg-indigo-500/10 flex items-center justify-between text-indigo-700 dark:text-indigo-300 font-semibold"
+                >
+                  <span>Ouvrir l&apos;App Mobile Cellco (Pointage)</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/brigades"
+                  className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between"
+                >
+                  <span className="font-medium">Gérer les Cellcos / GDC</span>
+                  <ArrowRight className="w-4 h-4 text-gray-400" />
+                </Link>
+                <Link
+                  href="/ai/voice-to-action"
+                  className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between"
+                >
+                  <span className="font-medium">Rapport Vocal Cellco</span>
+                  <ArrowRight className="w-4 h-4 text-gray-400" />
+                </Link>
+                {onOpenDeputyModal && !currentUser?.is_deputy && (
+                  <button
+                    type="button"
+                    onClick={onOpenDeputyModal}
+                    className="p-3 rounded-xl border border-brand-200 bg-brand-50/40 dark:border-brand-800 dark:bg-brand-500/10 flex items-center justify-between text-brand-700 dark:text-brand-300 font-semibold"
+                  >
+                    <span>+ Ajouter / Gérer mon Adjoint</span>
+                    <UserCheck className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 5. Mini-Dashboard Communication & Médias
+  if (isCommunicationDept) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8">
+          <ComponentCard
+            title="Communication & Médias · Campagnes SMS, WhatsApp & Email"
+            desc="Diffusion des annonces de l'Église, newsletters et visibilité de l'annuaire"
+            action={
+              <Link href="/communications">
+                <Button variant="default" size="sm">
+                  Ouvrir les Campagnes
+                </Button>
+              </Link>
+            }
+          >
+            <EmptyState
+              title="Prêt à diffuser vos annonces"
+              description="Utilisez le module SMS, WhatsApp & Mailing pour envoyer les programmes, rappels de culte et newsletters aux fidèles."
+            />
+          </ComponentCard>
+        </div>
+        <div className="lg:col-span-4">
+          <Card>
+            <h3 className="font-semibold text-sm text-gray-800 dark:text-white/90 mb-3">
+              Actions Communication
+            </h3>
+            <div className="grid grid-cols-1 gap-2 text-xs">
+              <Link
+                href="/communications"
+                className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between"
+              >
+                <span className="font-medium">Envoyer SMS, WhatsApp ou Email</span>
+                <ArrowRight className="w-4 h-4 text-gray-400" />
+              </Link>
+              <Link
+                href="/directory"
+                className="p-3 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-brand-500 flex items-center justify-between"
+              >
+                <span className="font-medium">Annuaire Économique & CV</span>
+                <ArrowRight className="w-4 h-4 text-gray-400" />
+              </Link>
+              {onOpenDeputyModal && !currentUser?.is_deputy && (
+                <button
+                  type="button"
+                  onClick={onOpenDeputyModal}
+                  className="p-3 rounded-xl border border-brand-200 bg-brand-50/40 dark:border-brand-800 dark:bg-brand-500/10 flex items-center justify-between text-brand-700 dark:text-brand-300 font-semibold"
+                >
+                  <span>+ Ajouter / Gérer mon Adjoint</span>
+                  <UserCheck className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // 6. Mini-Dashboard Chorale / Jeunesse / Accueil / Secrétariat / Évangélisation
   const safeAdministeredDepts = Array.isArray(currentUser?.administered_departments)
     ? currentUser.administered_departments
     : [];
   const adminDeptIds = new Set(safeAdministeredDepts.map((d: any) => Number(d?.id)));
   const scopedMembers =
-    adminDeptIds.size > 0 && !safeDeptCodes.some((c) => ["ACCUEIL", "SECRETARIAT", "SOCIAL", "BRIGADE", "GDC"].includes(c))
+    adminDeptIds.size > 0 && !safeDeptCodes.some((c) => ["ACCUEIL", "SECRETARIAT", "EVANGELISATION"].includes(c))
       ? safeMembers.filter((m) => m?.department && adminDeptIds.has(Number(m?.department)))
       : safeMembers;
 
-  const isAccueilOrSocialOrSec = safeDeptCodes.some((c) => ["ACCUEIL", "SOCIAL", "SECRETARIAT"].includes(c));
   const newComersCount = scopedMembers.filter((m) => m?.status === "NOUVEAU").length;
   const activeAlertsCount = safeAlerts.filter((a) => a?.status !== "RESOLVED").length;
 
+  const deptQuickLinks = isChoraleDept
+    ? [
+        { href: "/members/new", label: "Ajouter un chantre / musicien" },
+        { href: "/members", label: "Liste complète des chantres" },
+      ]
+    : isJeunesseDept
+    ? [
+        { href: "/members/new", label: "Enregistrer un jeune membre" },
+        { href: "/members", label: "Annuaire de la Jeunesse" },
+        { href: "/ai/ocr-vision", label: "Scan présence activité Jeunesse" },
+      ]
+    : isSecretariatDept
+    ? [
+        { href: "/members/new", label: "Enregistrer un membre" },
+        { href: "/members/transfers", label: "Transferts inter-églises" },
+        { href: "/communications", label: "SMS, WhatsApp & Email" },
+        { href: "/ai/ocr-vision", label: "Scan OCR fiche de présence" },
+      ]
+    : [
+        { href: "/members/new", label: "Enregistrer un nouveau venu" },
+        { href: "/assimilation", label: "Pipeline d'assimilation" },
+        { href: "/ai/ocr-vision", label: "Scan fiche de présence" },
+      ];
+
   return (
     <div className="space-y-6">
-      {(isChoraleDept || isAccueilOrSocialOrSec) && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {isChoraleDept ? (
-            <>
-              <Card>
-                <span className="text-[11px] text-gray-500 block">Chantres & Musiciens</span>
-                <span className="text-lg font-bold text-gray-900 dark:text-white block mt-0.5">{scopedMembers.length}</span>
-              </Card>
-              <Card>
-                <span className="text-[11px] text-gray-500 block">Prochaine Répétition</span>
-                <span className="text-sm font-bold text-brand-600 block mt-0.5">Samedi · 15h00 (Sanctuaire)</span>
-              </Card>
-              <Card>
-                <span className="text-[11px] text-gray-500 block">Culte Dominical</span>
-                <span className="text-sm font-bold text-success-600 block mt-0.5">Dimanche · 08h30 & 11h00</span>
-              </Card>
-            </>
-          ) : (
-            <>
-              <Card>
-                <span className="text-[11px] text-gray-500 block">Nouveaux Venus</span>
-                <span className="text-lg font-bold text-brand-600 block mt-0.5">{newComersCount}</span>
-              </Card>
-              <Card>
-                <span className="text-[11px] text-gray-500 block">Alertes Sociales / Pastorales</span>
-                <span className="text-lg font-bold text-error-600 block mt-0.5">{activeAlertsCount}</span>
-              </Card>
-              <Card>
-                <span className="text-[11px] text-gray-500 block">Total Fidèles Suivis</span>
-                <span className="text-lg font-bold text-gray-900 dark:text-white block mt-0.5">{scopedMembers.length}</span>
-              </Card>
-            </>
-          )}
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {isChoraleDept ? (
+          <>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Chantres & Musiciens</span>
+              <span className="text-lg font-bold text-gray-900 dark:text-white block mt-0.5">{scopedMembers.length}</span>
+            </Card>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Prochaine Répétition</span>
+              <span className="text-sm font-bold text-brand-600 block mt-0.5">Samedi · 15h00 (Sanctuaire)</span>
+            </Card>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Culte Dominical</span>
+              <span className="text-sm font-bold text-success-600 block mt-0.5">Dimanche · 08h30 & 11h00</span>
+            </Card>
+          </>
+        ) : isJeunesseDept ? (
+          <>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Jeunes Membres</span>
+              <span className="text-lg font-bold text-gray-900 dark:text-white block mt-0.5">{scopedMembers.length}</span>
+            </Card>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Nouveaux Jeunes</span>
+              <span className="text-lg font-bold text-brand-600 block mt-0.5">{newComersCount}</span>
+            </Card>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Activités & Suivi</span>
+              <span className="text-sm font-bold text-success-600 block mt-0.5">Ministère Jeunesse Actif</span>
+            </Card>
+          </>
+        ) : (
+          <>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Nouveaux Venus</span>
+              <span className="text-lg font-bold text-brand-600 block mt-0.5">{newComersCount}</span>
+            </Card>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Alertes Actives</span>
+              <span className="text-lg font-bold text-error-600 block mt-0.5">{activeAlertsCount}</span>
+            </Card>
+            <Card>
+              <span className="text-[11px] text-gray-500 block">Total Fidèles Suivis</span>
+              <span className="text-lg font-bold text-gray-900 dark:text-white block mt-0.5">{scopedMembers.length}</span>
+            </Card>
+          </>
+        )}
+      </div>
 
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div className="lg:col-span-8">
         <ComponentCard
           title={
             isChoraleDept
-              ? "Mini-Dashboard Chorale · Membres, Répétitions & Présence"
+              ? "Chorale & Chantres · Membres, Répétitions & Répertoire"
+              : isJeunesseDept
+              ? "Ministère de la Jeunesse · Membres & Activités"
+              : isAccueilDept
+              ? "Accueil & Protocole · Nouveaux Venus & Suivi"
+              : isSecretariatDept
+              ? "Secrétariat · Registre des Membres"
+              : isEvangelisationDept
+              ? "Évangélisation & Missions · Âmes & Intégration"
               : "Membres & Activités de ma Structure"
           }
           desc="Suivi des membres, présence et tâches propres à votre département"
@@ -922,7 +1289,7 @@ function DeptAdminView({
           ) : scopedMembers.length === 0 ? (
             <EmptyState
               title="Aucun membre dans votre département"
-              description="Ajoutez des membres ou nouveaux venus pour suivre leur parcours dans votre structure."
+              description="Ajoutez des membres pour suivre leur parcours et présences dans votre département."
             />
           ) : (
             <TableContainer>
@@ -971,15 +1338,10 @@ function DeptAdminView({
       <div className="lg:col-span-4 space-y-6">
         <Card>
           <h3 className="font-semibold text-sm text-gray-800 dark:text-white/90 mb-3">
-            Actions de la Structure
+            Actions du Département
           </h3>
           <div className="grid grid-cols-1 gap-2 text-xs">
-            {[
-              { href: "/members/new", label: "Enregistrer un membre" },
-              { href: "/assimilation", label: "Pipeline d'assimilation" },
-              { href: "/ai/ocr-vision", label: "Scan fiche de présence" },
-              { href: "/departments", label: "Gérer mon département" },
-            ].map(({ href, label }) => (
+            {deptQuickLinks.map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
@@ -1105,12 +1467,21 @@ export default function DashboardPage() {
     isFinanceDept,
     isPatrimoineDept,
     isChoraleDept,
+    isSocialDept,
+    isBrigadeDept,
+    isJeunesseDept,
+    isCommunicationDept,
+    isAccueilDept,
+    isSecretariatDept,
+    isEvangelisationDept,
     departmentCodes,
     canCreateExtension,
     canManageDepartments,
     canAssignDeputy,
     canManageMembers,
     canManageUsers,
+    canViewMembers,
+    canViewAlerts,
     role,
   } = useRole();
 
@@ -1162,20 +1533,17 @@ export default function DashboardPage() {
     permissions: ["voir", "creer"] as string[],
   });
 
-  const isStrictlyFinanceOrPatrimoine =
-    isAdminDept && (isFinanceDept || isPatrimoineDept) && !isChoraleDept;
-
   const loadDashboardData = async () => {
     setIsLoading(true);
     try {
-      // Ne charger que les données réellement affichées pour le rôle actif
-      const needMembers = !isStrictlyFinanceOrPatrimoine && !isAdjoint;
-      const needVouchers = isSuperSuperAdmin || isSuperAdmin || isFinanceDept || isAdminDept;
+      // Ne charger que les données réellement affichées pour le rôle actif (isolation stricte)
+      const needMembers = canViewMembers && !isAdjoint;
+      const needVouchers = isSuperSuperAdmin || isSuperAdmin || isFinanceDept;
       const needAssets = isSuperSuperAdmin || isSuperAdmin || isPatrimoineDept;
       const needStocks = isPatrimoineDept;
       const needTransactions = isSuperAdmin || isFinanceDept;
-      const needAlerts = !isStrictlyFinanceOrPatrimoine && !isAdjoint;
-      const needBrigades = isSuperAdmin;
+      const needAlerts = canViewAlerts && !isAdjoint;
+      const needBrigades = isSuperAdmin || isBrigadeDept;
       const needDepartments = isSuperAdmin;
 
       const [
@@ -1489,39 +1857,29 @@ export default function DashboardPage() {
         <div className="absolute right-0 bottom-0 translate-x-12 translate-y-12 w-64 h-64 rounded-full bg-white/5 pointer-events-none" />
       </div>
 
-      {/* ── KPI StatCards ───────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
-        {!isStrictlyFinanceOrPatrimoine && (
-          <>
-            <StatCard
-              title={
-                isSuperSuperAdmin
-                  ? "Membres Totaux Réseau"
-                  : isAdminDept
-                  ? "Membres du Département"
-                  : "Membres du Campus"
-              }
-              value={isLoading ? "…" : String(totalMembers ?? 0)}
-              change="+8.4%"
-              trend="up"
-              subtitle="Enregistrés et suivis"
-              icon={<Users className="w-6 h-6 text-brand-500" />}
-              iconBgColor="bg-brand-50 dark:bg-brand-500/15"
-            />
+      {/* ── KPI StatCards (Direction uniquement ; chaque département a ses propres KPI dédiés) ── */}
+      {(isSuperSuperAdmin || isSuperAdmin) && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
+          <StatCard
+            title={isSuperSuperAdmin ? "Membres Totaux Réseau" : "Membres du Campus"}
+            value={isLoading ? "…" : String(totalMembers ?? 0)}
+            change="+8.4%"
+            trend="up"
+            subtitle="Enregistrés et suivis"
+            icon={<Users className="w-6 h-6 text-brand-500" />}
+            iconBgColor="bg-brand-50 dark:bg-brand-500/15"
+          />
 
-            <StatCard
-              title="Nouveaux Venus"
-              value={isLoading ? "…" : String(newMembers ?? 0)}
-              change="Personnes à intégrer"
-              trend="up"
-              subtitle="Module d'accueil en cours"
-              icon={<Church className="w-6 h-6 text-blue-light-500" />}
-              iconBgColor="bg-blue-light-50 dark:bg-blue-light-500/15"
-            />
-          </>
-        )}
+          <StatCard
+            title="Nouveaux Venus"
+            value={isLoading ? "…" : String(newMembers ?? 0)}
+            change="Personnes à intégrer"
+            trend="up"
+            subtitle="Module d'accueil en cours"
+            icon={<Church className="w-6 h-6 text-blue-light-500" />}
+            iconBgColor="bg-blue-light-50 dark:bg-blue-light-500/15"
+          />
 
-        {(isSuperSuperAdmin || isSuperAdmin) && (
           <StatCard
             title="Décaissements Clôturés"
             value={
@@ -1535,30 +1893,18 @@ export default function DashboardPage() {
             icon={<Wallet className="w-6 h-6 text-success-500" />}
             iconBgColor="bg-success-50 dark:bg-success-500/15"
           />
-        )}
 
-        {isAdminDept && (
           <StatCard
-            title="Pièces en Attente"
-            value={isLoading ? "…" : String(pendingVouchers ?? 0)}
-            change="À valider"
-            trend={pendingVouchers > 0 ? "up" : "neutral"}
-            subtitle="Nécessite validation"
-            icon={<Layers className="w-6 h-6 text-warning-500" />}
-            iconBgColor="bg-warning-50 dark:bg-warning-500/15"
+            title="Alertes Pastorales"
+            value={isLoading ? "…" : String(activeAlertsCount ?? 0)}
+            change={`${openAlertsCount} ouverte(s)`}
+            trend={activeAlertsCount > 0 ? "up" : "down"}
+            subtitle={activeAlertsCount > 0 ? "À traiter par l'équipe pastorale" : "Aucune alerte active"}
+            icon={<ShieldAlert className="w-6 h-6 text-error-500" />}
+            iconBgColor="bg-error-50 dark:bg-error-500/15"
           />
-        )}
-
-        <StatCard
-          title="Alertes Pastorales"
-          value={isLoading ? "…" : String(activeAlertsCount ?? 0)}
-          change={`${openAlertsCount} ouverte(s)`}
-          trend={activeAlertsCount > 0 ? "up" : "down"}
-          subtitle={activeAlertsCount > 0 ? "À traiter par l'équipe pastorale" : "Aucune alerte active"}
-          icon={<ShieldAlert className="w-6 h-6 text-error-500" />}
-          iconBgColor="bg-error-50 dark:bg-error-500/15"
-        />
-      </div>
+        </div>
+      )}
 
       {/* ── Layout Principal avec Carnet de Contacts (Section 24) ───────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
@@ -1607,12 +1953,20 @@ export default function DashboardPage() {
               stocks={stocks}
               transactions={transactions}
               alerts={alerts}
+              brigades={brigades}
               departmentCodes={departmentCodes}
               isLoading={isLoading}
               currentUser={currentUser}
               isFinanceDept={isFinanceDept}
               isPatrimoineDept={isPatrimoineDept}
               isChoraleDept={isChoraleDept}
+              isSocialDept={isSocialDept}
+              isBrigadeDept={isBrigadeDept}
+              isJeunesseDept={isJeunesseDept}
+              isCommunicationDept={isCommunicationDept}
+              isAccueilDept={isAccueilDept}
+              isSecretariatDept={isSecretariatDept}
+              isEvangelisationDept={isEvangelisationDept}
               onOpenDeputyModal={() => setIsDeputyModalOpen(true)}
             />
           ) : (

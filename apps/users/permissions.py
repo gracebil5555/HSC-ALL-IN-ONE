@@ -132,22 +132,29 @@ def _get_user_department_codes(user):
                     codes.add(d.code.upper())
                 if d.catalog_item and d.catalog_item.code:
                     codes.add(d.catalog_item.code.upper())
-        # Fallback par mots-clés du titre si aucun département n'est encore lié en base
-        title = (getattr(target, "title", "") or "").lower()
-        if any(k in title for k in ("caisse", "financ", "trésor", "tresor", "comptab")):
-            codes.add("FINANCES")
-        if any(k in title for k in ("patrimoine", "logist", "matériel", "materiel", "stock")):
-            codes.add("PATRIMOINE")
-        if any(k in title for k in ("chorale", "louange", "musique", "chant")):
-            codes.add("CHORALE")
-        if any(k in title for k in ("accueil", "protocole", "intégration", "integration")):
-            codes.add("ACCUEIL")
-        if any(k in title for k in ("social", "entraide", "diacon")):
-            codes.add("SOCIAL")
-        if any(k in title for k in ("secrétariat", "secretariat")):
-            codes.add("SECRETARIAT")
-        if any(k in title for k in ("brigade", "gdc", "berger")):
-            codes.add("BRIGADE")
+        # Fallback par mots-clés du titre UNIQUEMENT si aucun département n'est lié en base
+        if not codes:
+            title = (getattr(target, "title", "") or "").lower()
+            if any(k in title for k in ("caisse", "financ", "trésor", "tresor", "comptab")):
+                codes.add("FINANCES")
+            if any(k in title for k in ("patrimoine", "logist", "matériel", "materiel", "stock")):
+                codes.add("PATRIMOINE")
+            if any(k in title for k in ("chorale", "louange", "musique", "chant")):
+                codes.add("CHORALE")
+            if any(k in title for k in ("accueil", "protocole", "intégration", "integration")):
+                codes.add("ACCUEIL")
+            if any(k in title for k in ("social", "entraide")):
+                codes.add("SOCIAL")
+            if any(k in title for k in ("secrétariat", "secretariat")):
+                codes.add("SECRETARIAT")
+            if any(k in title for k in ("brigade", "gdc", "cellco")):
+                codes.add("BRIGADE")
+            if any(k in title for k in ("jeunesse",)):
+                codes.add("JEUNESSE")
+            if any(k in title for k in ("communication", "média", "media")):
+                codes.add("COMMUNICATION")
+            if any(k in title for k in ("évangélisation", "evangelisation", "mission")):
+                codes.add("EVANGELISATION")
     return codes
 
 
